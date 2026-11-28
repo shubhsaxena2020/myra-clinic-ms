@@ -7,6 +7,8 @@ const DICT = {
   reception: { en: "Reception desk", hi: "रिसेप्शन" },
   queue: { en: "My queue", hi: "मेरी कतार" },
   appointments: { en: "Appointments", hi: "अपॉइंटमेंट" },
+  bookings: { en: "Booking requests", hi: "बुकिंग अनुरोध" },
+  camps: { en: "Health camps", hi: "स्वास्थ्य शिविर" },
   patients: { en: "Patients", hi: "मरीज़" },
   billing: { en: "Billing", hi: "बिलिंग" },
   casts: { en: "Plaster / casts", hi: "प्लास्टर" },

@@ -22,6 +22,8 @@ import {
   ScrollText,
   Menu,
   X,
+  Inbox,
+  Tent,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +44,8 @@ const ICONS = {
   messages: MessageCircle,
   settings: Settings,
   audit: ScrollText,
+  bookings: Inbox,
+  camps: Tent,
 };
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group: string };
 

@@ -40,7 +40,14 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/**": ["./node_modules/@electric-sql/pglite/dist/**/*"] },
   experimental: { serverActions: { bodySizeLimit: "2mb" } },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // The public booking form may be embedded in the clinic website (iframe); everything else denies framing.
+    const embeddable = securityHeaders
+      .filter((h) => h.key !== "X-Frame-Options")
+      .map((h) => (h.key === "Content-Security-Policy" ? { ...h, value: h.value.replace("frame-ancestors 'none'", "frame-ancestors https:") } : h));
+    return [
+      { source: "/((?!book$).*)", headers: securityHeaders },
+      { source: "/book", headers: embeddable },
+    ];
   },
 };
 
