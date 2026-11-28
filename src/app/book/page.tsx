@@ -14,7 +14,7 @@ export default async function BookPage() {
       <div className="mx-auto max-w-md">
         <h1 className="text-lg font-semibold text-slate-900">{clinic.name}</h1>
         <p className="mb-4 text-sm text-slate-500">Request an appointment · अपॉइंटमेंट का अनुरोध करें</p>
-        <BookingForm min={todayIST()} max={addDays(todayIST(), 60)} renderedAt={Date.now()} phone={clinic.phone} />
+        <BookingForm min={todayIST()} max={addDays(todayIST(), 60)} renderedAt={new Date().getTime()} phone={clinic.phone} />
         <p className="mt-4 text-[11px] text-slate-400">
           We use your name and phone only to contact you about this appointment. आपकी जानकारी केवल अपॉइंटमेंट के लिए उपयोग होगी।
         </p>
