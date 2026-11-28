@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
@@ -122,6 +123,7 @@ export async function revokeSessionsAction(_: ActionState, fd: FormData): Promis
     await db.update(userSessions).set({ revokedAt: now }).where(and(eq(userSessions.userId, u.id), eq(userSessions.id, scope)));
   } else return { error: "Invalid request." };
   await audit(db, { userId: u.id, userName: u.name, action: "auth.signout_sessions", entity: "user", entityId: u.id, details: { scope: scope === "others" ? "others" : "one" } });
+  revalidatePath("/account");
   return { ok: true, message: "Signed out." };
 }
 

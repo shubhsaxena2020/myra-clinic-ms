@@ -82,7 +82,7 @@ test("2FA enrolment, sign-in with authenticator code, sign out other devices", a
   const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
   await page.getByLabel("Code").fill(totp(secret));
   await page.getByRole("button", { name: "Turn on" }).click();
-  await expect(page.getByText("Two-step verification is on.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Turn off" })).toBeVisible();
 
   // A second device must pass the TOTP step.
   const other = await browser.newPage();
@@ -98,7 +98,7 @@ test("2FA enrolment, sign-in with authenticator code, sign out other devices", a
   // First device signs out all other devices; the second is then logged out.
   await page.reload();
   await page.getByRole("button", { name: "Sign out all other devices" }).click();
-  await expect(page.getByText("Signed out.")).toBeVisible();
+  await expect(page.locator("li").getByRole("button", { name: "Sign out" })).toHaveCount(0);
   await other.goto("/dashboard");
   await expect(other).toHaveURL(/\/login/);
   await other.close();
