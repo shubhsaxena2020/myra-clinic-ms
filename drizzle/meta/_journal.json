@@ -15,6 +15,13 @@
       "when": 1795904125497,
       "tag": "0001_consult_addenda",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795904995554,
+      "tag": "0002_round2",
+      "breakpoints": true
     }
   ]
 }

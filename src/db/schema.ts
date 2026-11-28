@@ -71,6 +71,10 @@ export const users = pgTable("users", {
   active: boolean("active").notNull().default(true),
   /** Bumped on password change / forced logout to invalidate all JWT sessions. */
   sessionVersion: integer("session_version").notNull().default(1),
+  totpSecret: text("totp_secret"),
+  totpEnabled: boolean("totp_enabled").notNull().default(false),
+  failedLogins: integer("failed_logins").notNull().default(0),
+  lockedUntil: ts("locked_until"),
   createdAt: ts("created_at").notNull().defaultNow(),
 });
 
@@ -106,6 +110,7 @@ export const patients = pgTable(
     guardianName: text("guardian_name").notNull().default(""),
     preferredLanguage: text("preferred_language").notNull().default("hi"),
     deletedAt: ts("deleted_at"),
+    mergedInto: uuid("merged_into"),
     notes: text("notes").notNull().default(""),
     branchId: uuid("branch_id").references(() => branches.id),
     isDemo: boolean("is_demo").notNull().default(false),
@@ -548,5 +553,76 @@ export const aiInteractions = pgTable("ai_interactions", {
   decision: text("decision").notNull().default("pending"), // pending | accepted | edited | rejected | error
   latencyMs: integer("latency_ms"),
   userId: uuid("user_id").references(() => users.id),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/** Server-side session registry: lets users see devices and sign out everywhere. */
+export const userSessions = pgTable("user_sessions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id),
+  ip: text("ip").notNull().default(""),
+  userAgent: text("user_agent").notNull().default(""),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  lastSeenAt: ts("last_seen_at").notNull().defaultNow(),
+  revokedAt: ts("revoked_at"),
+});
+
+/** Public website booking requests, accepted/declined by reception. */
+export const bookingRequests = pgTable("booking_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  phone: text("phone").notNull(),
+  preferredDate: date("preferred_date"),
+  preferredSession: text("preferred_session").notNull().default(""),
+  reason: text("reason").notNull().default(""),
+  source: text("source").notNull().default("website"),
+  status: text("status").notNull().default("pending"), // pending | accepted | declined
+  declineReason: text("decline_reason").notNull().default(""),
+  patientId: uuid("patient_id").references(() => patients.id),
+  appointmentId: uuid("appointment_id").references(() => appointments.id),
+  handledBy: uuid("handled_by").references(() => users.id),
+  handledAt: ts("handled_at"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/** Duplicate-patient merges, with the moved row ids so a merge can be undone. */
+export const patientMerges = pgTable("patient_merges", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  primaryId: uuid("primary_id")
+    .notNull()
+    .references(() => patients.id),
+  duplicateId: uuid("duplicate_id")
+    .notNull()
+    .references(() => patients.id),
+  moved: jsonb("moved").$type<Record<string, string[]>>().notNull().default({}),
+  mergedBy: uuid("merged_by").references(() => users.id),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  undoneAt: ts("undone_at"),
+});
+
+export const camps = pgTable("camps", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  date: date("date").notNull(),
+  location: text("location").notNull().default(""),
+  createdBy: uuid("created_by").references(() => users.id),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const campScreenings = pgTable("camp_screenings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  campId: uuid("camp_id")
+    .notNull()
+    .references(() => camps.id),
+  patientId: uuid("patient_id")
+    .notNull()
+    .references(() => patients.id),
+  tScore: numeric("t_score", { precision: 4, scale: 1, mode: "number" }),
+  uricAcid: numeric("uric_acid", { precision: 4, scale: 1, mode: "number" }),
+  bp: text("bp").notNull().default(""),
+  notes: text("notes").notNull().default(""),
+  referred: boolean("referred").notNull().default(false),
   createdAt: ts("created_at").notNull().defaultNow(),
 });
