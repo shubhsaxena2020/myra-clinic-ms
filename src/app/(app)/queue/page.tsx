@@ -62,7 +62,7 @@ export default async function QueuePage() {
                 <div className="min-w-0">
                   <p className="truncate font-medium">
                     <span className="mr-1.5 font-mono text-xs">#{a.tokenNo}</span>
-                    <Link href={`/patients/${p.id}`} className="hover:underline">{p.name}</Link>
+                    <Link prefetch={false} href={`/patients/${p.id}`} className="hover:underline">{p.name}</Link>
                     {a.priority !== "normal" && <Badge className="ml-1" color={a.priority === "emergency" ? "red" : "violet"}>{a.priority.replace("_", " ")}</Badge>}
                   </p>
                   <p className="truncate text-xs text-slate-500">
@@ -88,7 +88,7 @@ export default async function QueuePage() {
           <CardHeader title={`Seen today (${done.length})`} />
           <ul className="divide-y divide-slate-100 text-sm">
             {done.map(({ a, p }) => (
-              <li key={a.id} className="px-4 py-2">#{a.tokenNo ?? "—"} · <Link className="hover:underline" href={`/patients/${p.id}`}>{p.name}</Link></li>
+              <li key={a.id} className="px-4 py-2">#{a.tokenNo ?? "—"} · <Link prefetch={false} className="hover:underline" href={`/patients/${p.id}`}>{p.name}</Link></li>
             ))}
           </ul>
         </Card>

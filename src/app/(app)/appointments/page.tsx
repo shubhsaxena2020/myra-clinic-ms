@@ -79,9 +79,9 @@ export default async function AppointmentsPage(props: PageProps<"/appointments">
         }
       />
       <div className="mb-3 flex flex-wrap gap-2 text-sm">
-        <Link href={`/appointments?date=${start}`} className={`rounded-full px-3 py-1 ${!doctorId ? "bg-brand text-white" : "border border-slate-300 bg-white"}`}>All doctors</Link>
+        <Link prefetch={false} href={`/appointments?date=${start}`} className={`rounded-full px-3 py-1 ${!doctorId ? "bg-brand text-white" : "border border-slate-300 bg-white"}`}>All doctors</Link>
         {doctors.map((d) => (
-          <Link key={d.id} href={`/appointments?date=${start}&doctor=${d.id}`} className={`rounded-full px-3 py-1 ${doctorId === d.id ? "bg-brand text-white" : "border border-slate-300 bg-white"}`}>
+          <Link prefetch={false} key={d.id} href={`/appointments?date=${start}&doctor=${d.id}`} className={`rounded-full px-3 py-1 ${doctorId === d.id ? "bg-brand text-white" : "border border-slate-300 bg-white"}`}>
             {d.name}
           </Link>
         ))}
@@ -95,7 +95,7 @@ export default async function AppointmentsPage(props: PageProps<"/appointments">
                 <Field label="Patient">
                   <PatientPicker initial={prePatient ? { id: prePatient.id, label: `${prePatient.name} · ${prePatient.uhid}` } : null} />
                 </Field>
-                <p className="text-xs"><Link href="/patients/new?next=book" className="text-teal-700 underline">Register a new patient</Link></p>
+                <p className="text-xs"><Link prefetch={false} href="/patients/new?next=book" className="text-teal-700 underline">Register a new patient</Link></p>
                 <Field label="Doctor">
                   <Select name="doctorId" defaultValue={doctorId ?? doctors[0]?.id}>
                     {doctors.map((d) => (
@@ -169,7 +169,7 @@ export default async function AppointmentsPage(props: PageProps<"/appointments">
                           <div className="min-w-0">
                             <p className="truncate font-medium">
                               <span className="mr-1 font-mono text-xs text-slate-500">{a.time ?? (a.tokenNo ? `#${a.tokenNo}` : "token")}</span>
-                              <Link href={`/patients/${p.id}`} className="hover:underline">{p.name}</Link>
+                              <Link prefetch={false} href={`/patients/${p.id}`} className="hover:underline">{p.name}</Link>
                             </p>
                             <p className="truncate text-xs text-slate-500">{doctor} · {a.visitType.replace("_", " ")}</p>
                           </div>

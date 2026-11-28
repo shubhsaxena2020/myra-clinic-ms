@@ -63,7 +63,7 @@ export default async function CastsPage() {
                 const msg = fillTemplate(st.whatsapp.cast.text, { name: p.name, site: c.site, date: fmtDate(c.removalDue), clinic: st.clinic.name });
                 return (
                   <tr key={c.id}>
-                    <Td><Link href={`/patients/${p.id}`} className="font-medium hover:underline">{p.name}</Link> <span className="text-xs text-slate-500">{p.uhid}</span></Td>
+                    <Td><Link prefetch={false} href={`/patients/${p.id}`} className="font-medium hover:underline">{p.name}</Link> <span className="text-xs text-slate-500">{p.uhid}</span></Td>
                     <Td>{c.site}</Td>
                     <Td>{c.castType}</Td>
                     <Td>{fmtDate(c.appliedOn)} <span className="text-xs text-slate-400">({daysBetween(c.appliedOn, today)} d)</span></Td>

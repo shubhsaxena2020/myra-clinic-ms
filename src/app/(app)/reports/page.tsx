@@ -93,7 +93,7 @@ export default async function ReportsPage(props: PageProps<"/reports">) {
           </CardBody>
         </Card>
       </div>
-      {can(user.role, "ai.analytics") && <p className="text-sm">Have a question about these numbers? <Link href="/ai" className="font-medium text-teal-700 underline">Ask the AI assistant</Link> (uses only these aggregates).</p>}
+      {can(user.role, "ai.analytics") && <p className="text-sm">Have a question about these numbers? <Link prefetch={false} href="/ai" className="font-medium text-teal-700 underline">Ask the AI assistant</Link> (uses only these aggregates).</p>}
     </div>
   );
 }

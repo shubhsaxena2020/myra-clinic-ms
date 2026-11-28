@@ -46,8 +46,8 @@ export default async function BillingPage(props: PageProps<"/billing">) {
         <Stat label="Outstanding dues" value={fmtINR(dues)} tone="red" href="/billing?view=dues" />
       </div>
       <div className="mb-3 flex gap-2 text-sm">
-        <Link href="/billing" className={`rounded-full px-3 py-1 ${view === "recent" ? "bg-brand text-white" : "border border-slate-300 bg-white"}`}>Recent invoices</Link>
-        <Link href="/billing?view=dues" className={`rounded-full px-3 py-1 ${view === "dues" ? "bg-brand text-white" : "border border-slate-300 bg-white"}`}>Dues</Link>
+        <Link prefetch={false} href="/billing" className={`rounded-full px-3 py-1 ${view === "recent" ? "bg-brand text-white" : "border border-slate-300 bg-white"}`}>Recent invoices</Link>
+        <Link prefetch={false} href="/billing?view=dues" className={`rounded-full px-3 py-1 ${view === "dues" ? "bg-brand text-white" : "border border-slate-300 bg-white"}`}>Dues</Link>
       </div>
       <Card>
         <CardHeader title={view === "dues" ? "Invoices with dues" : "Recent invoices"} />
@@ -68,7 +68,7 @@ export default async function BillingPage(props: PageProps<"/billing">) {
             <tbody>
               {rows.map(({ i, name, uhid }) => (
                 <tr key={i.id} className="hover:bg-slate-50">
-                  <Td><Link href={`/billing/${i.id}`} className="font-mono text-xs underline">{i.invoiceNo}</Link></Td>
+                  <Td><Link prefetch={false} href={`/billing/${i.id}`} className="font-mono text-xs underline">{i.invoiceNo}</Link></Td>
                   <Td>{fmtDate(i.date)}</Td>
                   <Td>{name} <span className="text-xs text-slate-500">{uhid}</span></Td>
                   <Td className="text-right tabular">{fmtINR(i.total)}</Td>

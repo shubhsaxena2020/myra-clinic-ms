@@ -57,7 +57,7 @@ export default async function SurgeriesPage() {
             <Card key={x.id}>
               <CardHeader
                 title={<span>{x.procedure} <span className="font-normal text-slate-500">({x.side})</span></span>}
-                subtitle={<span><Link href={`/patients/${p.id}`} className="underline">{p.name}</Link> · {fmtDate(x.date)} {x.time} · {x.venue} · {surgeon}</span>}
+                subtitle={<span><Link prefetch={false} href={`/patients/${p.id}`} className="underline">{p.name}</Link> · {fmtDate(x.date)} {x.time} · {x.venue} · {surgeon}</span>}
                 action={<Badge color={x.status === "done" ? "green" : x.status === "cancelled" ? "red" : "blue"}>{x.status}</Badge>}
               />
               <CardBody className="space-y-2 text-sm">

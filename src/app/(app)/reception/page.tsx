@@ -101,9 +101,9 @@ export default async function ReceptionPage(props: PageProps<"/reception">) {
 
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
         <span className="text-slate-500">Doctor:</span>
-        <Link href="/reception" className={`rounded-full px-3 py-1 ${!doctorFilter ? "bg-brand text-white" : "bg-white border border-slate-300"}`}>All</Link>
+        <Link prefetch={false} href="/reception" className={`rounded-full px-3 py-1 ${!doctorFilter ? "bg-brand text-white" : "bg-white border border-slate-300"}`}>All</Link>
         {doctors.map((d) => (
-          <Link key={d.id} href={`/reception?doctor=${d.id}`} className={`rounded-full px-3 py-1 ${doctorFilter === d.id ? "bg-brand text-white" : "bg-white border border-slate-300"}`}>
+          <Link prefetch={false} key={d.id} href={`/reception?doctor=${d.id}`} className={`rounded-full px-3 py-1 ${doctorFilter === d.id ? "bg-brand text-white" : "bg-white border border-slate-300"}`}>
             {d.name}
           </Link>
         ))}
@@ -127,7 +127,7 @@ export default async function ReceptionPage(props: PageProps<"/reception">) {
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold">
                           {a.tokenNo ? <span className="mr-1.5 rounded bg-slate-900 px-1.5 py-0.5 text-xs text-white tabular" data-testid="token">#{a.tokenNo}</span> : null}
-                          <Link href={`/patients/${p.id}`} className="hover:underline">{p.name}</Link>
+                          <Link prefetch={false} href={`/patients/${p.id}`} className="hover:underline">{p.name}</Link>
                         </p>
                         <p className="text-xs text-slate-500">{p.uhid} · {ageSex(p)}{a.time ? ` · ${a.time}` : ""}</p>
                         <p className="text-xs text-slate-500">{doctorName}</p>

@@ -46,7 +46,7 @@ export default async function ConsultPage(props: PageProps<"/consult/[id]">) {
             {p.name} {p.isDemo && <Badge color="amber">DEMO</Badge>} {c.status === "final" ? <Badge color="green">Signed</Badge> : <Badge color="amber">Draft</Badge>}
           </h1>
           <p className="text-sm text-slate-500">
-            <Link href={`/patients/${p.id}`} className="underline">{p.uhid}</Link> · {ageSex(p)} · {fmtDate(istDate(c.createdAt))}
+            <Link prefetch={false} href={`/patients/${p.id}`} className="underline">{p.uhid}</Link> · {ageSex(p)} · {fmtDate(istDate(c.createdAt))}
             {appt?.tokenNo ? ` · Token #${appt.tokenNo}` : ""}
           </p>
         </div>

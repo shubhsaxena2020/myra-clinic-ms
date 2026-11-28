@@ -37,7 +37,7 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
       <PageHeader title="Settings" subtitle="Everything is configurable per clinic. Changes are audit-logged." />
       <nav className="mb-4 flex flex-wrap gap-1.5" aria-label="Settings sections">
         {TABS.map(([k, label]) => (
-          <Link key={k} href={`/settings?tab=${k}`} className={`rounded-md px-3 py-1.5 text-sm ${tab === k ? "bg-brand text-white" : "border border-slate-300 bg-white text-slate-700"}`} aria-current={tab === k ? "page" : undefined}>
+          <Link prefetch={false} key={k} href={`/settings?tab=${k}`} className={`rounded-md px-3 py-1.5 text-sm ${tab === k ? "bg-brand text-white" : "border border-slate-300 bg-white text-slate-700"}`} aria-current={tab === k ? "page" : undefined}>
             {label}
           </Link>
         ))}

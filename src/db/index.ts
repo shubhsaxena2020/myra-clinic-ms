@@ -10,9 +10,10 @@ export type DB = PostgresJsDatabase<typeof schema>;
  * Postgres that migrates and seeds itself with clearly-labelled DEMO data on cold start.
  * Data is per server instance and resets on redeploy/cold start.
  */
-export const isDemoMode = () => !process.env.DATABASE_URL;
+const g = globalThis as unknown as { __mcmsDb?: Promise<DB>; __mcmsMode?: "postgres" | "demo" | "demo-fallback" };
 
-const g = globalThis as unknown as { __mcmsDb?: Promise<DB> };
+export const isDemoMode = () => (g.__mcmsMode ? g.__mcmsMode !== "postgres" : !process.env.DATABASE_URL);
+export const dbMode = () => g.__mcmsMode ?? (process.env.DATABASE_URL ? "postgres" : "demo");
 
 async function createPglite(): Promise<DB> {
   const { PGlite } = await import("@electric-sql/pglite");
@@ -31,9 +32,20 @@ async function createPglite(): Promise<DB> {
 async function create(): Promise<DB> {
   const url = process.env.DATABASE_URL;
   if (url) {
-    const client = postgres(url, { max: 5, prepare: false, idle_timeout: 20 });
-    return drizzlePg(client, { schema });
+    const client = postgres(url, { max: 5, prepare: false, idle_timeout: 20, connect_timeout: 10 });
+    try {
+      await client`select 1`;
+      g.__mcmsMode = "postgres";
+      return drizzlePg(client, { schema });
+    } catch (e) {
+      // Keep the app usable (clearly labelled) if the database is unreachable or was deleted.
+      console.error("DATABASE_URL unreachable, falling back to demo mode:", (e as Error).name);
+      await client.end({ timeout: 1 }).catch(() => {});
+      g.__mcmsMode = "demo-fallback";
+      return createPglite();
+    }
   }
+  g.__mcmsMode = "demo";
   return createPglite();
 }
 

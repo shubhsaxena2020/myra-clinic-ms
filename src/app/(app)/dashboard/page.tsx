@@ -91,7 +91,7 @@ export default async function Dashboard() {
                 <li key={a.id} className="flex items-center justify-between px-4 py-2">
                   <span>
                     <span className="mr-1.5 rounded bg-slate-900 px-1.5 text-xs text-white">#{a.tokenNo}</span>
-                    <Link href={`/patients/${p.id}`} className="hover:underline">{p.name}</Link> <span className="text-xs text-slate-500">· {doctorName}</span>
+                    <Link prefetch={false} href={`/patients/${p.id}`} className="hover:underline">{p.name}</Link> <span className="text-xs text-slate-500">· {doctorName}</span>
                   </span>
                   <span className="text-xs text-slate-500">{minutesBetween(a.checkedInAt, new Date())} min</span>
                 </li>
@@ -108,7 +108,7 @@ export default async function Dashboard() {
               <ul className="divide-y divide-slate-100 text-sm">
                 {castsDue.map(({ c, name, pid }) => (
                   <li key={c.id} className="px-4 py-2">
-                    <Link href={`/patients/${pid}`} className="hover:underline">{name}</Link> · {c.site}{" "}
+                    <Link prefetch={false} href={`/patients/${pid}`} className="hover:underline">{name}</Link> · {c.site}{" "}
                     <Badge color={c.removalDue < today ? "red" : "amber"}>{c.removalDue < today ? "Overdue" : fmtDate(c.removalDue)}</Badge>
                   </li>
                 ))}

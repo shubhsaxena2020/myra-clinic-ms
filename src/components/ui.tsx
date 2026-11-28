@@ -36,7 +36,7 @@ export function LinkButton({
   className,
   ...props
 }: React.ComponentProps<typeof Link> & { variant?: BtnVariant; size?: keyof typeof btnSizes }) {
-  return <Link className={buttonClass(variant, size, className)} {...props} />;
+  return <Link prefetch={false} className={buttonClass(variant, size, className)} {...props} />;
 }
 
 const fieldCls =
@@ -154,7 +154,7 @@ export function Stat({ label, value, sub, tone = "slate", href }: { label: strin
       {sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}
     </Card>
   );
-  return href ? <Link href={href}>{inner}</Link> : inner;
+  return href ? <Link prefetch={false} href={href}>{inner}</Link> : inner;
 }
 
 export function Alert({ tone = "info", children, className }: { tone?: "info" | "warn" | "error" | "success"; children: React.ReactNode; className?: string }) {

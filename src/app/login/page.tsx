@@ -20,9 +20,9 @@ export default async function LoginPage(props: PageProps<"/login">) {
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <LoginForm next={next} />
         </div>
-        {isDemoMode() && (
+        {(isDemoMode() || process.env.SHOW_DEMO_BANNER === "1") && (
           <p className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-            <strong>DEMO MODE.</strong> All patients are fictional. Data lives in memory and resets when the server restarts. Demo logins are listed in the project README.
+            <strong>DEMO.</strong> All patients are fictional; do not enter real patient data. Demo logins are listed in the project README.
           </p>
         )}
       </div>

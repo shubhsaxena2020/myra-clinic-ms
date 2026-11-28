@@ -218,7 +218,7 @@ export default async function PatientPage(props: PageProps<"/patients/[id]">) {
               <ul className="divide-y divide-slate-100 text-sm">
                 {invs.slice(0, 10).map((i) => (
                   <li key={i.id} className="flex items-center justify-between gap-2 px-4 py-2">
-                    <Link href={`/billing/${i.id}`} className="hover:underline">
+                    <Link prefetch={false} href={`/billing/${i.id}`} className="hover:underline">
                       {i.invoiceNo} · {fmtDate(i.date)}
                     </Link>
                     <span className="flex items-center gap-2 tabular">
@@ -357,7 +357,7 @@ export default async function PatientPage(props: PageProps<"/patients/[id]">) {
                 );
               })}
             </ul>
-            <p className="mt-3 text-xs text-slate-500">Procedure consent forms: <Link className="underline" href={`/print/consent?patient=${p.id}`}>print a template</Link></p>
+            <p className="mt-3 text-xs text-slate-500">Procedure consent forms: <Link prefetch={false} className="underline" href={`/print/consent?patient=${p.id}`}>print a template</Link></p>
           </CardBody>
         </Card>
       </div>

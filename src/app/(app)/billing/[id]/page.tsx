@@ -35,7 +35,7 @@ export default async function InvoicePage(props: PageProps<"/billing/[id]">) {
     <div className="max-w-4xl space-y-4">
       <PageHeader
         title={<span data-testid="invoice-no">{inv.invoiceNo}</span>}
-        subtitle={<span>{fmtDate(inv.date)} · <Link href={`/patients/${p.id}`} className="underline">{p.name} ({p.uhid})</Link></span>}
+        subtitle={<span>{fmtDate(inv.date)} · <Link prefetch={false} href={`/patients/${p.id}`} className="underline">{p.name} ({p.uhid})</Link></span>}
         actions={
           <>
             <LinkButton href={`/print/invoice/${inv.id}`} target="_blank" variant="secondary">Print receipt</LinkButton>

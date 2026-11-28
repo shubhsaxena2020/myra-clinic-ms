@@ -46,7 +46,7 @@ export default async function PatientsPage(props: PageProps<"/patients">) {
                 <tr key={p.id} className="hover:bg-slate-50">
                   <Td className="font-mono text-xs">{p.uhid}</Td>
                   <Td>
-                    <Link href={`/patients/${p.id}`} className="font-medium text-slate-900 hover:underline">{p.name}</Link>
+                    <Link prefetch={false} href={`/patients/${p.id}`} className="font-medium text-slate-900 hover:underline">{p.name}</Link>
                     {p.isDemo && <Badge className="ml-1.5" color="amber">DEMO</Badge>}
                     {p.allergies && <Badge className="ml-1" color="red">Allergy</Badge>}
                   </Td>

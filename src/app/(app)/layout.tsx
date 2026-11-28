@@ -37,10 +37,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div style={{ ["--brand" as string]: clinic.primaryColor, ["--accent" as string]: clinic.accentColor }}>
       <SideNav items={items} clinicName={clinic.name} />
       <div className="lg:pl-60">
-        {isDemoMode() && (
+        {isDemoMode() ? (
           <div className="no-print bg-amber-400 px-4 py-1 text-center text-xs font-medium text-amber-950">
             DEMO MODE · fictional patients only · in-memory data resets on server restart
           </div>
+        ) : (
+          process.env.SHOW_DEMO_BANNER === "1" && (
+            <div className="no-print bg-amber-300 px-4 py-1 text-center text-xs font-medium text-amber-950">
+              DEMO DATA · all patients are fictional · do not enter real patient information
+            </div>
+          )
         )}
         <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-4 pl-16 backdrop-blur lg:pl-6">
           <p className="hidden text-sm text-slate-500 sm:block">

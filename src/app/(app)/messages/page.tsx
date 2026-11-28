@@ -69,7 +69,7 @@ export default async function MessagesPage() {
             <ul className="divide-y divide-slate-100">
               {dues.filter((r) => !blocked.has(r.p.id)).map(({ i, p }) => {
                 const due = i.total - (i.paid - i.refunded);
-                return <Row key={i.id} name={p.name} phone={p.whatsapp || p.phone} meta={<><Link className="underline" href={`/billing/${i.id}`}>{i.invoiceNo}</Link> · {fmtINR(due)}</>} text={fillTemplate(st.whatsapp.dues.text, { name: p.name, amount: fmtINR(due), clinic: st.clinic.name, invoice: i.invoiceNo })} />;
+                return <Row key={i.id} name={p.name} phone={p.whatsapp || p.phone} meta={<><Link prefetch={false} className="underline" href={`/billing/${i.id}`}>{i.invoiceNo}</Link> · {fmtINR(due)}</>} text={fillTemplate(st.whatsapp.dues.text, { name: p.name, amount: fmtINR(due), clinic: st.clinic.name, invoice: i.invoiceNo })} />;
               })}
             </ul>
           )}

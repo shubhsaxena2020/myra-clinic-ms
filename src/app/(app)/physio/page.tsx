@@ -47,7 +47,7 @@ export default async function PhysioPage() {
             <Card key={pl.id}>
               <CardHeader
                 title={pl.name}
-                subtitle={<span><Link href={`/patients/${p.id}`} className="underline">{p.name}</Link> · from {fmtDate(pl.startDate)} · {fmtINR(pl.price)}</span>}
+                subtitle={<span><Link prefetch={false} href={`/patients/${p.id}`} className="underline">{p.name}</Link> · from {fmtDate(pl.startDate)} · {fmtINR(pl.price)}</span>}
                 action={<Badge color={pl.status === "active" ? "teal" : "slate"}>{list.length}/{pl.totalSessions} · {pl.status}</Badge>}
               />
               <CardBody className="space-y-2 text-sm">
