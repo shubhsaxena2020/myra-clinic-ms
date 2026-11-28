@@ -4,7 +4,7 @@ import { getDb, isDemoMode } from "@/db";
 import { getSetting } from "@/lib/settings";
 import { getLang, t, type DictKey } from "@/lib/i18n";
 import { SideNav, type NavItem } from "@/components/nav";
-import { logoutAction, setLangAction } from "@/actions/session";
+import { logoutAction } from "@/actions/session";
 import { initials } from "@/lib/format";
 import { fmtDate, todayIST } from "@/lib/time";
 
@@ -55,12 +55,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             {t(lang, "today")}: <span className="font-medium text-slate-800">{fmtDate(todayIST())}</span> <span className="text-xs">(IST)</span>
           </p>
           <div className="flex items-center gap-2">
-            <form action={setLangAction}>
-              <input type="hidden" name="lang" value={lang === "hi" ? "en" : "hi"} />
-              <button className="rounded-md border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50" aria-label="Switch language">
-                {lang === "hi" ? "English" : "हिन्दी"}
-              </button>
-            </form>
+            <div>
+          <a href={`/api/lang?l=${lang === "hi" ? "en" : "hi"}`} className="rounded-md border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50" aria-label="Switch language" role="button">
+            {lang === "hi" ? "English" : "हिन्दी"}
+          </a>
+        </div>
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-100 text-xs font-semibold text-teal-800" aria-hidden>
                 {initials(user.name)}

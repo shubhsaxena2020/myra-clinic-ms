@@ -126,9 +126,3 @@ export async function revokeSessionsAction(_: ActionState, fd: FormData): Promis
   revalidatePath("/account");
   return { ok: true, message: "Signed out." };
 }
-
-export async function setLangAction(fd: FormData) {
-  const lang = fd.get("lang") === "hi" ? "hi" : "en";
-  const jar = await cookies();
-  jar.set("lang", lang, { path: "/", maxAge: 365 * 86400, sameSite: "lax" });
-}

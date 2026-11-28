@@ -158,7 +158,7 @@ test("Hindi UI toggle translates screens; print stays English", async ({ page })
   await page.goto("/reception");
   await page.getByRole("button", { name: "Switch language" }).click();
   await expect(page.getByRole("heading", { name: "रिसेप्शन" })).toBeVisible();
-  await expect(page.getByText("वॉक-इन टोकन").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "वॉक-इन: टोकन दें" })).toBeVisible();
   await page.goto("/patients/new");
   await expect(page.getByText("त्वरित पंजीकरण")).toBeVisible();
   await page.getByTestId("save-patient").click();
