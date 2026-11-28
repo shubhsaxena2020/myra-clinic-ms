@@ -42,7 +42,10 @@ Bug-hunt findings and fixes:
 | 16 | In-memory per-account limiter fired before the DB lockout and survived admin unlock | DB lockout is primary (configurable); unlock also clears the limiter |
 | 17 | Public booking IP limit (5/h) too tight for a clinic front desk testing the form | 10/h per IP plus 3/day per phone |
 | 18 | Success messages vanish when the handled card unmounts (inbox, payments) | Handled requests listed under "Recently handled" with status; receipts table updates |
+| 20 | "Sign out all other devices" revoked sessions but the device list stayed stale | Revalidate `/account` after revocation (caught by e2e on production) |
 | 19 | Hindi mode would machine-translate printed legal documents | Print pages are marked `data-no-translate`; Rx/consent were already bilingual by design |
+
+Note for testers: the public booking endpoint silently drops a 4th request per phone per day and rate-limits 10/hour per IP. Repeated e2e runs from one machine therefore need a unique phone and can hit the IP cap (expected behaviour; a redeploy resets the in-memory counter).
 
 Checked: phone width (375 px) on `/bookings`, `/camps`, `/account`, `/book`; printing of camp sheet (A4 landscape) and daily summary (A4); public endpoint never echoes submitted data (spam and validation responses); public form is iframe-embeddable while every other page keeps `frame-ancestors 'none'`.
 
