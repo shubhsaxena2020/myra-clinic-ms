@@ -57,10 +57,20 @@ export function Label({ className, ...p }: React.LabelHTMLAttributes<HTMLLabelEl
 }
 
 export function Field({ label, error, hint, children, className, htmlFor }: { label: string; error?: string; hint?: string; children: React.ReactNode; className?: string; htmlFor?: string }) {
+  // Without an explicit htmlFor, wrap the control in the <label> so it is always associated.
   return (
     <div className={className}>
-      <Label htmlFor={htmlFor}>{label}</Label>
-      {children}
+      {htmlFor ? (
+        <>
+          <Label htmlFor={htmlFor}>{label}</Label>
+          {children}
+        </>
+      ) : (
+        <label className="block">
+          {label && <span className="mb-1 block text-xs font-medium text-slate-600">{label}</span>}
+          {children}
+        </label>
+      )}
       {hint && !error && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
       {error && <p className="mt-1 text-xs text-red-600" role="alert">{error}</p>}
     </div>
