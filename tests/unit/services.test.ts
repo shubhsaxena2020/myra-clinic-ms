@@ -31,11 +31,23 @@ describe("patients", () => {
 
 describe("queue", () => {
   it("issues unique sequential tokens per doctor under concurrent walk-ins", async () => {
-    const p = await createPatient(db, { name: "Concurrent", gender: "M", ageYears: "50", phone: "9000012349" }, null, null);
-    const rows = await Promise.all(Array.from({ length: 12 }, () => walkIn(db, { patientId: p.id, doctorId: DEMO_IDS.drEye, visitType: "new", priority: "normal" }, null, null)));
+    const pts = await Promise.all(Array.from({ length: 12 }, (_, i) => createPatient(db, { name: `Concurrent ${i}`, gender: "M", ageYears: "50", phone: `90000234${String(i).padStart(2, "0")}` }, null, null)));
+    const rows = await Promise.all(pts.map((p) => walkIn(db, { patientId: p.id, doctorId: DEMO_IDS.drEye, visitType: "new", priority: "normal" }, null, null)));
     const tokens = rows.map((r) => r.tokenNo!).sort((x, y) => x - y);
     expect(new Set(tokens).size).toBe(12);
     expect(tokens[11] - tokens[0]).toBe(11);
+  });
+
+  it("walk-in is idempotent per patient/doctor/day and checks in an existing booking", async () => {
+    const p = await createPatient(db, { name: "Repeat Walkin", gender: "F", ageYears: "41", phone: "9000012360" }, null, null);
+    const first = await walkIn(db, { patientId: p.id, doctorId: DEMO_IDS.drRaj, visitType: "new", priority: "normal" }, null, null);
+    await expect(walkIn(db, { patientId: p.id, doctorId: DEMO_IDS.drRaj, visitType: "new", priority: "normal" }, null, null)).rejects.toThrow(/already has token/);
+    expect(first.tokenNo).toBeGreaterThan(0);
+    const q = await createPatient(db, { name: "Booked Then Walkin", gender: "M", ageYears: "52", phone: "9000012361" }, null, null);
+    const booked = await bookAppointment(db, { patientId: q.id, doctorId: DEMO_IDS.drRaj, date: todayIST(), time: "19:15", visitType: "follow_up", source: "phone", priority: "normal" }, null, null);
+    const arrived = await walkIn(db, { patientId: q.id, doctorId: DEMO_IDS.drRaj, visitType: "follow_up", priority: "normal" }, null, null);
+    expect(arrived.id).toBe(booked.id);
+    expect(arrived.status).toBe("checked_in");
   });
 
   it("enforces the status lifecycle and optimistic concurrency", async () => {

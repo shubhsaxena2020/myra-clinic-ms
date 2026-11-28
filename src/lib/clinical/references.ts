@@ -123,7 +123,10 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
 export const FREQUENCIES: { code: string; en: string; hi: string }[] = [
   { code: "1-0-0", en: "Once daily (morning)", hi: "रोज़ सुबह एक बार" },
   { code: "0-0-1", en: "Once daily (night)", hi: "रोज़ रात को एक बार" },
+  { code: "0-1-0", en: "Once daily (afternoon)", hi: "रोज़ दोपहर को एक बार" },
   { code: "1-0-1", en: "Twice daily (morning & night)", hi: "सुबह और रात" },
+  { code: "1-1-0", en: "Twice daily (morning & afternoon)", hi: "सुबह और दोपहर" },
+  { code: "0-1-1", en: "Twice daily (afternoon & night)", hi: "दोपहर और रात" },
   { code: "1-1-1", en: "Three times daily", hi: "दिन में तीन बार" },
   { code: "1-1-1-1", en: "Four times daily", hi: "दिन में चार बार" },
   { code: "SOS", en: "Only when needed (SOS)", hi: "ज़रूरत पड़ने पर ही" },

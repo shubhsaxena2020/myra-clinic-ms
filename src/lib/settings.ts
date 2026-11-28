@@ -89,7 +89,7 @@ export const DEFAULT_SETTINGS = {
   rx: {
     paper: "A5",
     showLetterhead: true,
-    footer: "Not valid for medico-legal purposes. Follow up as advised.",
+    footer: "Medicines are prescribed by generic name. Follow up as advised; contact the clinic if symptoms worsen.",
     footerHi: "बताई गई तारीख़ पर दोबारा दिखाएँ। दवा डॉक्टर की सलाह के बिना बंद न करें।",
     marginTopMm: 0,
   } as RxHeader,

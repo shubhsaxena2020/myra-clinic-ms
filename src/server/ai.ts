@@ -55,8 +55,9 @@ export async function runAi<T>(
     const interactionId = await logInteraction(db, { feature: opts.feature, model: AI_MODEL, promptVersion: PROMPT_VERSION, inputRef: opts.inputRef, output: outputText.slice(0, 8000), latencyMs: Date.now() - t0, userId: opts.userId });
     return { value, interactionId };
   } catch (e) {
-    await logInteraction(db, { feature: opts.feature, model: AI_MODEL, promptVersion: PROMPT_VERSION, inputRef: opts.inputRef, output: "", decision: "error", latencyMs: Date.now() - t0, userId: opts.userId });
     const msg = (e as Error)?.message ?? "";
+    // Provider error text only (no prompt/PHI), so admins can see why AI is unavailable.
+    await logInteraction(db, { feature: opts.feature, model: AI_MODEL, promptVersion: PROMPT_VERSION, inputRef: opts.inputRef, output: `error: ${msg.replace(/\s+/g, " ").slice(0, 300)}`, decision: "error", latencyMs: Date.now() - t0, userId: opts.userId });
     console.error("ai call failed", opts.feature, (e as Error)?.name);
     if (/credit|billing|payment|quota|insufficient|402/i.test(msg)) throw new AiUnavailable("AI credits are exhausted or not enabled for this account. AI features are paused; everything else works.");
     if (/auth|oidc|token|401|403/i.test(msg)) throw new AiUnavailable("AI Gateway authentication failed. Check AI Gateway access in Vercel. Everything else works.");

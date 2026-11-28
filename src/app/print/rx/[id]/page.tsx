@@ -87,14 +87,8 @@ export default async function PrintRx(props: PageProps<"/print/rx/[id]">) {
               <p>
                 <strong>{i + 1}. {it.generic.toUpperCase()}</strong> {it.strength} {it.form ? `(${it.form})` : ""} <span className="text-[11px]">[{it.name}]</span>
               </p>
-              <p className="pl-4 text-xs">
-                {it.frequency} · {freq(it.frequency)?.en} {tim(it.timing)?.en ? `· ${tim(it.timing)?.en}` : ""} · {it.duration}
-                {it.instructionsEn ? ` · ${it.instructionsEn}` : ""}
-              </p>
-              <p className="pl-4 text-xs" lang="hi">
-                {freq(it.frequency)?.hi} {tim(it.timing)?.hi ? `· ${tim(it.timing)?.hi}` : ""} · {it.duration}
-                {it.instructionsHi ? ` · ${it.instructionsHi}` : ""}
-              </p>
+              <p className="pl-4 text-xs">{[it.frequency, freq(it.frequency)?.en, tim(it.timing)?.en, it.duration, it.instructionsEn].filter(Boolean).join(" · ")}</p>
+              <p className="pl-4 text-xs" lang="hi">{[freq(it.frequency)?.hi, tim(it.timing)?.hi, it.duration, it.instructionsHi].filter(Boolean).join(" · ")}</p>
             </li>
           ))}
         </ol>

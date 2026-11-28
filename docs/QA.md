@@ -1,0 +1,42 @@
+# QA and bug-hunt log
+
+Date: 2026-11-29 (IST). Environments: local dev (PGlite demo DB) and production https://myra-clinic-ms.vercel.app (Postgres).
+
+## Automated coverage
+- **Unit (Vitest, 37 tests)**: Rx safety rules (allergy by class/component, duplicate NSAIDs incl. COX-2, NSAID + anticoagulant/renal/GI/elderly, tramadol + SSRI, topical exemption), PROM scoring (KOOS, ODI, QuickDASH, min answers, ranges), no-show heuristic bounds, number formats + counter scope per year/FY/month, mobile/ABHA normalisation, wa.me encoding, CSV formula-injection guard, IST day boundaries (00:30 IST = next day), FY rollover, age from DOB, invoice GST/discount math, invoice status, AI pseudonymisation, permission matrix, failed-login rate limiting; services on an in-memory Postgres: UHID sequence and validation, **12 concurrent walk-ins get 12 unique consecutive tokens**, walk-in idempotency, status lifecycle + optimistic concurrency (two simultaneous "start consult" → one wins), slot double-booking, past dates, non-doctor booking, **3 concurrent payments on a ₹500 bill → only one accepted**, over-refund blocked, role discount limits + mandatory reason, receptionist cannot override fee-master price.
+- **E2E (Playwright, 17 runs across desktop + Pixel 7)**: all 7 demo logins + role-specific navigation; wrong password; 8 role/page denials; API denials (export, AI) for receptionist; invalid patient form shows all field errors; register → walk-in token → doctor queue → ortho template + ICD-10 → Rx with allergy warning that must be acknowledged → sign → printed Rx shows GENERIC CAPS + reg. no.; billing partial → full payment; settings save; receipt + consent print; no horizontal overflow at 375/390 px on reception, patients, appointments, billing, patient profile, queue, consultation.
+- **CI** (GitHub Actions): lint, typecheck, unit, migrate + seed (twice, idempotent) on a real Postgres 16 service, production build, e2e.
+- **Production**: full e2e suite run against the live URL (see README for latest result).
+
+## Bugs found and fixed
+| # | Finding | Fix |
+|---|---|---|
+| 1 | Production returned 404 for every route | Project created without a framework preset; added `vercel.json` (`framework: nextjs`) |
+| 2 | Production CSS missing | The scaffold's Turbopack Tailwind loader rule was dropped from `next.config.ts`; restored |
+| 3 | Form labels not associated with inputs (screen readers / getByLabel) | `Field` wraps the control in its `<label>` |
+| 4 | Successful logins counted toward the IP rate limit (shared reception PC could be locked out) | Only failed attempts are counted (per IP and per account) |
+| 5 | In-memory demo DB diverged across serverless instances (patient created on one instance missing on another) | Production moved to a free Postgres; demo mode kept as an automatic, labelled fallback |
+| 6 | Prefetch storm: each page view fired 20+ RSC requests to DB-backed pages, exhausting the pool | `prefetch={false}` on dynamic links; smaller per-instance pool (`DB_POOL_MAX`) |
+| 7 | "Enter age or DOB" error only appeared after other fields were valid | Cross-field rule runs with `when: () => true` |
+| 8 | Patient profile overflowed 254 px at phone width | `min-w-0` on cards (grid items with wide tables) |
+| 9 | Rx print showed an empty segment for frequency `0-1-0` | Added 0-1-0 / 1-1-0 / 0-1-1 to the bilingual frequency master; empty parts filtered |
+| 10 | A patient could receive two walk-in tokens for the same doctor/day (double click, two desks) | Walk-in is idempotent; an existing booking is checked in instead |
+| 11 | Signing the note could submit a stale `finalize` flag | Flag sent via the submit button's own name/value |
+| 12 | Dashboard greeting used UTC hour arithmetic | Uses IST time |
+
+## Checked and OK
+- **Timezone**: all calendar dates are computed in Asia/Kolkata (server runs in UTC); payments/invoices/appointments store the IST date; reports filter consultations by IST date.
+- **Concurrency**: tokens, UHIDs, invoice/receipt/Rx numbers use an atomic `INSERT … ON CONFLICT DO UPDATE … RETURNING`; payments/refunds use conditional UPDATEs; status changes use compare-and-set.
+- **Printing**: Rx A4/A5 + "body only" for pre-printed pads; receipt (Bill of Supply / Tax invoice) with doctor reg. no.; consent forms bilingual.
+- **Security**: authz on every page/action/route; zod on all inputs; uploads magic-byte sniffed, ≤ 4 MB, served `no-store` with sandbox CSP; CSV injection guard; secure headers (CSP, HSTS, frame-deny, nosniff); no PHI in audit details or logs; AI input pseudonymised.
+
+## Open issues / limitations
+- **AI is paused on production**: the AI Gateway refuses requests for billing reasons (free credits typically require a card on file, which I must not add). Owner action in README. All AI buttons show a clear message; the rest works. The exact provider message is visible in Audit log → AI interactions.
+- **Database is a temporary free Prisma Postgres (72 h TTL)**: owner must claim it (link in the git-ignored `.env.db`) or connect Neon/Supabase. If it disappears, the app falls back to the labelled in-memory demo mode automatically.
+- Hindi/English toggle covers navigation and key labels only; printed Rx, advice, consent and WhatsApp templates are fully bilingual.
+- Signed notes are locked; versioned addenda (EM-18) are not built yet.
+- No 2FA / OTP login yet; session = 12 h.
+- Rate limiting is per serverless instance (in-memory); use a shared store for multi-instance hard limits.
+- Documents are stored in Postgres (bytea, 4 MB cap) - fine for a single clinic; move to object storage at scale.
+- Not built yet from FEATURES.md: website-booking inbox, waiting-room TV display, camp mode, doctor leave/holiday blocking, patient merge, DICOM viewer, ABDM integration (fields only), Tally export, PROM patient self-fill links.
+- Drug interaction checks are a small rule set, not a licensed DDI database (labelled in the UI).

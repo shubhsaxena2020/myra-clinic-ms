@@ -68,9 +68,8 @@ export const PatientSchema = z
     preferredLanguage: z.enum(["hi", "en"]).optional().default("hi"),
     notes: opt(2000),
   })
-  .superRefine((v, ctx) => {
-    if (!v.dob && !v.ageYears) ctx.addIssue({ code: "custom", path: ["ageYears"], message: "Enter age or date of birth" });
-  });
+  // `when` makes this cross-field rule run even if other fields failed, so all errors show at once.
+  .refine((v) => Boolean(v.dob || v.ageYears), { path: ["ageYears"], message: "Enter age or date of birth", when: () => true });
 
 export type PatientInput = z.input<typeof PatientSchema>;
 

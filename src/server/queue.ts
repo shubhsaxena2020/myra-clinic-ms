@@ -68,6 +68,12 @@ export async function walkIn(db: DB, raw: Omit<z.input<typeof BookingSchema>, "d
   const date = todayIST();
   const v = BookingSchema.parse({ ...raw, date, source: "walk_in" });
   await assertDoctor(db, v.doctorId);
+  // Idempotent per patient/doctor/day: no duplicate tokens from double clicks or two desks.
+  const existing = await db.query.appointments.findFirst({
+    where: and(eq(appointments.patientId, v.patientId), eq(appointments.doctorId, v.doctorId), eq(appointments.date, date), sql`${appointments.status} IN ('scheduled','checked_in','in_consult')`),
+  });
+  if (existing?.status === "scheduled") return transition(db, existing.id, "checked_in");
+  if (existing) throw new UserError(`This patient already has token ${existing.tokenNo ?? ""} for this doctor today.`);
   const tokenNo = await assignToken(db, v.doctorId, date);
   const [row] = await db
     .insert(appointments)
