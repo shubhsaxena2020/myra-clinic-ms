@@ -7,6 +7,7 @@ import { createPatient } from "@/server/patients";
 import { bookAppointment, transition, walkIn } from "@/server/queue";
 import { createInvoice, recordPayment, refundPayment } from "@/server/billing";
 import { addDays, todayIST } from "@/lib/time";
+import { putSetting } from "@/lib/settings";
 
 let db: DB;
 const reception = { id: DEMO_IDS.reception, role: "receptionist" as const, branchId: DEMO_IDS.branchMain };
@@ -67,6 +68,23 @@ describe("queue", () => {
     await expect(bookAppointment(db, { patientId: p.id, doctorId: DEMO_IDS.drRaj, date, time: "12:15", visitType: "new", source: "phone", priority: "normal" }, null, null)).rejects.toThrow(/already booked/);
     await expect(bookAppointment(db, { patientId: p.id, doctorId: DEMO_IDS.drRaj, date: addDays(todayIST(), -1), visitType: "new", source: "phone", priority: "normal" }, null, null)).rejects.toThrow(/past/);
     await expect(bookAppointment(db, { patientId: p.id, doctorId: DEMO_IDS.nurse, date, visitType: "new", source: "phone", priority: "normal" }, null, null)).rejects.toThrow(/doctor/);
+  });
+});
+
+describe("leave / holidays", () => {
+  it("blocks booking on a doctor's leave day and on clinic holidays", async () => {
+    const p = await createPatient(db, { name: "Leave Test", gender: "M", ageYears: "36", phone: "9000012370" }, null, null);
+    const d1 = addDays(todayIST(), 4);
+    const d2 = addDays(todayIST(), 5);
+    await putSetting(db, "leaves", [
+      { date: d1, doctorId: DEMO_IDS.drRaj, reason: "Conference" },
+      { date: d2, doctorId: "all", reason: "Holiday" },
+    ]);
+    await expect(bookAppointment(db, { patientId: p.id, doctorId: DEMO_IDS.drRaj, date: d1, visitType: "new", source: "phone", priority: "normal" }, null, null)).rejects.toThrow(/on leave/);
+    await expect(bookAppointment(db, { patientId: p.id, doctorId: DEMO_IDS.drEye, date: d2, visitType: "new", source: "phone", priority: "normal" }, null, null)).rejects.toThrow(/Clinic is closed/);
+    const ok = await bookAppointment(db, { patientId: p.id, doctorId: DEMO_IDS.drEye, date: d1, visitType: "new", source: "phone", priority: "normal" }, null, null);
+    expect(ok.date).toBe(d1);
+    await putSetting(db, "leaves", []);
   });
 });
 

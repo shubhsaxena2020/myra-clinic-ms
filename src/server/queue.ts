@@ -4,6 +4,7 @@ import { nextCounter, type DB } from "@/db";
 import { appointments, patients, users } from "@/db/schema";
 import { UserError } from "@/lib/action";
 import { todayIST } from "@/lib/time";
+import { getSetting } from "@/lib/settings";
 
 export type ApptStatus = (typeof appointments.$inferSelect)["status"];
 
@@ -33,16 +34,21 @@ export const BookingSchema = z.object({
   reason: z.string().trim().max(300).optional().default(""),
 });
 
-async function assertDoctor(db: DB, doctorId: string) {
+async function assertDoctor(db: DB, doctorId: string, date?: string) {
   const d = await db.query.users.findFirst({ where: eq(users.id, doctorId) });
   if (!d || d.role !== "doctor" || !d.active) throw new UserError("Selected doctor is not available.");
+  if (date) {
+    const leaves = await getSetting(db, "leaves");
+    const l = leaves.find((x) => x.date === date && (x.doctorId === "all" || x.doctorId === doctorId));
+    if (l) throw new UserError(`${l.doctorId === "all" ? "Clinic is closed" : `${d.name} is on leave`} on ${date}${l.reason ? ` (${l.reason})` : ""}.`);
+  }
   return d;
 }
 
 export async function bookAppointment(db: DB, raw: z.input<typeof BookingSchema> | Record<string, string>, userId: string | null, branchId: string | null) {
   const v = BookingSchema.parse(raw);
   if (v.date < todayIST()) throw new UserError("Cannot book an appointment in the past.");
-  await assertDoctor(db, v.doctorId);
+  await assertDoctor(db, v.doctorId, v.date);
   const p = await db.query.patients.findFirst({ where: eq(patients.id, v.patientId) });
   if (!p || p.deletedAt) throw new UserError("Patient not found.");
   if (v.time) {
@@ -67,7 +73,7 @@ export async function assignToken(db: DB, doctorId: string, date: string) {
 export async function walkIn(db: DB, raw: Omit<z.input<typeof BookingSchema>, "date" | "source">, userId: string | null, branchId: string | null) {
   const date = todayIST();
   const v = BookingSchema.parse({ ...raw, date, source: "walk_in" });
-  await assertDoctor(db, v.doctorId);
+  await assertDoctor(db, v.doctorId, date);
   // Idempotent per patient/doctor/day: no duplicate tokens from double clicks or two desks.
   const existing = await db.query.appointments.findFirst({
     where: and(eq(appointments.patientId, v.patientId), eq(appointments.doctorId, v.doctorId), eq(appointments.date, date), sql`${appointments.status} IN ('scheduled','checked_in','in_consult')`),

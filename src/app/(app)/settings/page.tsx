@@ -8,7 +8,7 @@ import { ROLE_LABEL, ROLES, PERMISSIONS, DISCOUNT_LIMIT } from "@/lib/permission
 import { fmtDate } from "@/lib/time";
 import * as A from "@/actions/settings";
 import { Alert, Badge, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Table, Td, Textarea, Th } from "@/components/ui";
-import { ActionForm, SubmitButton } from "@/components/form";
+import { ActionForm, InlineAction, SubmitButton } from "@/components/form";
 
 export const metadata = { title: "Settings" };
 
@@ -114,6 +114,7 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
           </CardBody>
         </Card>
       )}
+      {tab === "hours" && <LeavesCard />}
 
       {tab === "services" && <ServicesTab />}
       {tab === "drugs" && <DrugsTab />}
@@ -492,6 +493,40 @@ async function BranchesTab() {
           <SubmitButton size="sm">Add branch</SubmitButton>
         </ActionForm>
         <p className="mt-2 text-xs text-slate-500">Staff are assigned a branch; per-branch report filters are a planned follow-up.</p>
+      </CardBody>
+    </Card>
+  );
+}
+
+async function LeavesCard() {
+  const db = await getDb();
+  const st = await getAllSettings(db);
+  const doctors = await db.select().from(s.users);
+  const name = (id: string) => (id === "all" ? "Whole clinic" : (doctors.find((d) => d.id === id)?.name ?? "Unknown"));
+  return (
+    <Card className="mt-4">
+      <CardHeader title="Doctor leave & clinic holidays" subtitle="Blocks booking and walk-in tokens on that date; existing bookings are flagged for rescheduling" />
+      <CardBody className="space-y-3">
+        <ul className="space-y-1 text-sm">
+          {st.leaves.length === 0 && <li className="text-slate-500">No upcoming leave.</li>}
+          {st.leaves.map((l) => (
+            <li key={l.date + l.doctorId} className="flex items-center justify-between gap-2">
+              <span>{fmtDate(l.date)} · {name(l.doctorId)} {l.reason && <span className="text-slate-500">({l.reason})</span>}</span>
+              <InlineAction action={A.removeLeaveAction} fields={{ date: l.date, doctorId: l.doctorId }} label="Remove" variant="ghost" />
+            </li>
+          ))}
+        </ul>
+        <ActionForm action={A.addLeaveAction} className="grid gap-2 md:grid-cols-4" resetOnSuccess>
+          <Input name="date" type="date" required aria-label="Leave date" />
+          <Select name="doctorId" aria-label="Doctor">
+            <option value="all">Whole clinic (holiday)</option>
+            {doctors.filter((d) => d.role === "doctor").map((d) => (
+              <option key={d.id} value={d.id}>{d.name}</option>
+            ))}
+          </Select>
+          <Input name="reason" placeholder="Reason (e.g. Diwali, conference)" maxLength={120} aria-label="Reason" />
+          <SubmitButton size="sm">Add leave</SubmitButton>
+        </ActionForm>
       </CardBody>
     </Card>
   );

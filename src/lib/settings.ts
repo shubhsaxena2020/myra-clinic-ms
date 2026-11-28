@@ -55,6 +55,9 @@ export type ClinicalLists = { signedOffBy: string; signedOffOn: string };
 
 export type WaTemplates = Record<string, { label: string; text: string }>;
 
+/** Doctor leave / clinic holidays. doctorId "all" = clinic closed. */
+export type Leave = { date: string; doctorId: string; reason: string };
+
 export const DEFAULT_SETTINGS = {
   clinic: {
     name: "Myra Bone Joint and Spine Clinic",
@@ -103,6 +106,7 @@ export const DEFAULT_SETTINGS = {
   ai: { enabled: true, dictation: true, rxDraft: true, explain: true, messages: true, analytics: true } as AiSettings,
   promLicences: { WOMAC: false, ODI: false, QUICKDASH: false } as PromLicences,
   clinicalLists: { signedOffBy: "", signedOffOn: "" } as ClinicalLists,
+  leaves: [] as Leave[],
   whatsapp: {
     reminder: {
       label: "Appointment reminder",

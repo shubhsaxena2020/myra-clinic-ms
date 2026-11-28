@@ -35,6 +35,7 @@ export default async function AppointmentsPage(props: PageProps<"/appointments">
   const hours = await getSetting(db, "hours");
   const clinic = await getSetting(db, "clinic");
   const wa = await getSetting(db, "whatsapp");
+  const leaves = await getSetting(db, "leaves");
   const today = todayIST();
   const start = typeof sp.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : today;
   const doctorId = typeof sp.doctor === "string" && doctors.some((d) => d.id === sp.doctor) ? sp.doctor : undefined;
@@ -153,10 +154,11 @@ export default async function AppointmentsPage(props: PageProps<"/appointments">
         <div className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-3 ${manage ? "xl:col-span-3" : "xl:col-span-4"}`}>
           {days.map((d) => {
             const list = rows.filter((r) => r.a.date === d);
-            const closed = !hours.days.includes(weekday(d));
+            const leave = leaves.find((l) => l.date === d && (l.doctorId === "all" || l.doctorId === doctorId));
+            const closed = !hours.days.includes(weekday(d)) || leave?.doctorId === "all";
             return (
               <Card key={d} className={d === today ? "ring-2 ring-brand/40" : ""}>
-                <CardHeader title={`${DAYS[weekday(d)]} ${fmtDate(d)}`} action={closed ? <Badge>Closed</Badge> : <Badge color="teal">{list.length}</Badge>} />
+                <CardHeader title={`${DAYS[weekday(d)]} ${fmtDate(d)}`} action={closed ? <Badge>{leave?.reason || "Closed"}</Badge> : leave ? <Badge color="amber">On leave</Badge> : <Badge color="teal">{list.length}</Badge>} />
                 <ul className="divide-y divide-slate-100">
                   {list.length === 0 && <li className="px-4 py-3 text-xs text-slate-400">No appointments</li>}
                   {list.map(({ a, p, doctor }) => {

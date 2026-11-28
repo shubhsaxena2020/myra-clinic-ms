@@ -256,3 +256,40 @@ export async function saveBranchAction(_: ActionState, fd: FormData): Promise<Ac
     return toActionError(e);
   }
 }
+
+export async function addLeaveAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const user = await requirePerm("settings.manage");
+    const db = await getDb();
+    const v = z
+      .object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"), doctorId: z.union([z.literal("all"), z.string().uuid()]), reason: z.string().trim().max(120).default("") })
+      .parse(formObject(fd));
+    if (v.date < todayIST()) throw new UserError("Leave date cannot be in the past.");
+    const cur = await getSetting(db, "leaves");
+    if (cur.some((l) => l.date === v.date && l.doctorId === v.doctorId)) throw new UserError("Already marked.");
+    const booked = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(s.appointments)
+      .where(sql`${s.appointments.date} = ${v.date} and ${s.appointments.status} = 'scheduled' ${v.doctorId === "all" ? sql`` : sql`and ${s.appointments.doctorId} = ${v.doctorId}`}`);
+    await putSetting(db, "leaves", [...cur.filter((l) => l.date >= todayIST()), v].sort((a, b) => a.date.localeCompare(b.date)));
+    await done("leaves", user, { date: v.date });
+    const n = booked[0]?.n ?? 0;
+    return { ok: true, message: n ? `Saved. ${n} existing booking(s) on that day need rescheduling (Appointments → Remind/Cancel).` : "Saved." };
+  } catch (e) {
+    return toActionError(e);
+  }
+}
+
+export async function removeLeaveAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const user = await requirePerm("settings.manage");
+    const db = await getDb();
+    const date = String(fd.get("date"));
+    const doctorId = String(fd.get("doctorId"));
+    const cur = await getSetting(db, "leaves");
+    await putSetting(db, "leaves", cur.filter((l) => !(l.date === date && l.doctorId === doctorId)));
+    return done("leaves", user, { removed: date });
+  } catch (e) {
+    return toActionError(e);
+  }
+}
