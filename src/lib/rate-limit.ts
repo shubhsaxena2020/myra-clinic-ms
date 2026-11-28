@@ -22,3 +22,16 @@ export function rateLimit(key: string, limit: number, windowMs: number): { ok: b
 export function resetRateLimit(key: string) {
   buckets.delete(key);
 }
+
+/** Read-only check: is `key` at/over `limit` in its current window? */
+export function isLimited(key: string, limit: number): { limited: boolean; retryAfterSec: number } {
+  const b = buckets.get(key);
+  const now = Date.now();
+  if (!b || b.resetAt < now) return { limited: false, retryAfterSec: 0 };
+  return { limited: b.count >= limit, retryAfterSec: Math.ceil((b.resetAt - now) / 1000) };
+}
+
+/** Record one event (e.g. a failed login) against `key`. */
+export function hit(key: string, windowMs: number) {
+  rateLimit(key, Number.MAX_SAFE_INTEGER, windowMs);
+}

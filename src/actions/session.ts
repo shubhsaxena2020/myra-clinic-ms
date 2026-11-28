@@ -9,7 +9,7 @@ import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { audit } from "@/lib/audit";
 import { clearSessionCookie, clientIp, createSessionCookie, getUser } from "@/lib/auth";
-import { rateLimit, resetRateLimit } from "@/lib/rate-limit";
+import { hit, isLimited, resetRateLimit } from "@/lib/rate-limit";
 import type { ActionState } from "@/lib/action";
 
 const LoginSchema = z.object({
@@ -26,19 +26,24 @@ export async function loginAction(_: ActionState, fd: FormData): Promise<ActionS
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { email, password } = parsed.data;
   const ip = await clientIp();
-  const rlIp = rateLimit(`login-ip:${ip}`, 20, 10 * 60_000);
-  const rlUser = rateLimit(`login-user:${email}`, 5, 5 * 60_000);
-  if (!rlIp.ok || !rlUser.ok) {
-    return { error: `Too many sign-in attempts. Try again in ${Math.max(rlIp.retryAfterSec, rlUser.retryAfterSec)} seconds.` };
+  // Only failed attempts count: 20 per IP per 10 min, 5 per account per 5 min.
+  const ipKey = `login-fail-ip:${ip}`;
+  const userKey = `login-fail-user:${email}`;
+  const rlIp = isLimited(ipKey, 20);
+  const rlUser = isLimited(userKey, 5);
+  if (rlIp.limited || rlUser.limited) {
+    return { error: `Too many failed sign-in attempts. Try again in ${Math.max(rlIp.retryAfterSec, rlUser.retryAfterSec)} seconds.` };
   }
   const db = await getDb();
   const u = await db.query.users.findFirst({ where: eq(users.email, email) });
   const ok = await bcrypt.compare(password, u?.passwordHash ?? getDummyHash());
   if (!u || !ok || !u.active) {
+    hit(ipKey, 10 * 60_000);
+    hit(userKey, 5 * 60_000);
     await audit(db, { action: "auth.login_failed", entity: "user", entityId: u?.id ?? "", ip });
     return { error: "Incorrect email or password." };
   }
-  resetRateLimit(`login-user:${email}`);
+  resetRateLimit(userKey);
   await createSessionCookie(u);
   await audit(db, { userId: u.id, userName: u.name, action: "auth.login", entity: "user", entityId: u.id, ip });
   const next = String(fd.get("next") ?? "");
