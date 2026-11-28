@@ -71,7 +71,7 @@ export const DEFAULT_SETTINGS = {
     logoText: "MYRA",
     primaryColor: "#0f766e",
     accentColor: "#f59e0b",
-  } satisfies ClinicProfile,
+  } as ClinicProfile,
   hours: {
     days: [1, 2, 3, 4, 5, 6],
     sessions: [
@@ -79,30 +79,30 @@ export const DEFAULT_SETTINGS = {
       { name: "Evening", start: "17:00", end: "20:00", maxTokens: 40 },
     ],
     slotMinutes: 15,
-  } satisfies Hours,
+  } as Hours,
   numbering: {
     uhid: "MYR-{YYYY}-{SEQ:6}",
     invoice: "INV/{FY}/{SEQ:5}",
     receipt: "RCP/{FY}/{SEQ:5}",
     rx: "RX-{YYYY}{MM}-{SEQ:5}",
-  } satisfies Numbering,
+  } as Numbering,
   rx: {
     paper: "A5",
     showLetterhead: true,
     footer: "Not valid for medico-legal purposes. Follow up as advised.",
     footerHi: "बताई गई तारीख़ पर दोबारा दिखाएँ। दवा डॉक्टर की सलाह के बिना बंद न करें।",
     marginTopMm: 0,
-  } satisfies RxHeader,
+  } as RxHeader,
   privacy: {
     retentionYears: 3,
     auditRetentionYears: 1,
     grievanceOfficer: "",
     breachContact: "",
     receptionCanViewClinical: false,
-  } satisfies Privacy,
-  ai: { enabled: true, dictation: true, rxDraft: true, explain: true, messages: true, analytics: true } satisfies AiSettings,
-  promLicences: { WOMAC: false, ODI: false, QUICKDASH: false } satisfies PromLicences,
-  clinicalLists: { signedOffBy: "", signedOffOn: "" } satisfies ClinicalLists,
+  } as Privacy,
+  ai: { enabled: true, dictation: true, rxDraft: true, explain: true, messages: true, analytics: true } as AiSettings,
+  promLicences: { WOMAC: false, ODI: false, QUICKDASH: false } as PromLicences,
+  clinicalLists: { signedOffBy: "", signedOffOn: "" } as ClinicalLists,
   whatsapp: {
     reminder: {
       label: "Appointment reminder",
@@ -128,7 +128,7 @@ export const DEFAULT_SETTINGS = {
       label: "Prescription summary",
       text: "Namaste {name}, your prescription from {doctor} ({date}): {rx}. Follow-up: {followup}.",
     },
-  } satisfies WaTemplates,
+  } as WaTemplates,
 };
 
 export type SettingsShape = typeof DEFAULT_SETTINGS;
