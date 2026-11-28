@@ -188,6 +188,8 @@ export const consultations = pgTable(
     followUpDate: date("follow_up_date"),
     status: text("status").notNull().default("draft"), // draft | final
     finalizedAt: ts("finalized_at"),
+    /** Signed notes are immutable; corrections are appended as timestamped addenda. */
+    addenda: jsonb("addenda").$type<{ at: string; by: string; text: string }[]>().notNull().default([]),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },

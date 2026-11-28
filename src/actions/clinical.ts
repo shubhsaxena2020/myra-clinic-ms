@@ -301,3 +301,22 @@ export async function physioSessionAction(_: ActionState, fd: FormData): Promise
     return toActionError(e);
   }
 }
+
+export async function addendumAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const user = await requirePerm("clinical.edit");
+    const id = z.string().uuid().parse(fd.get("id"));
+    const text = z.string().trim().min(3, "Write the addendum").max(2000).parse(fd.get("text"));
+    const { db, c } = await loadConsultForDoctor(id, user.id);
+    if (c.status !== "final") throw new UserError("Edit the draft directly; addenda are for signed notes.");
+    await db
+      .update(s.consultations)
+      .set({ addenda: [...c.addenda, { at: new Date().toISOString(), by: user.name, text }], updatedAt: new Date() })
+      .where(eq(s.consultations.id, id));
+    await audit(db, { userId: user.id, userName: user.name, action: "consultation.addendum", entity: "consultation", entityId: id });
+    revalidatePath(`/consult/${id}`);
+    return { ok: true, message: "Addendum added." };
+  } catch (e) {
+    return toActionError(e);
+  }
+}

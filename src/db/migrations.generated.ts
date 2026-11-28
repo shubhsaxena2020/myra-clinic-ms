@@ -92,5 +92,11 @@ export const migrations: { tag: string; statements: string[] }[] = [
       "CREATE INDEX \"patients_name_idx\" ON \"patients\" USING btree (\"name\");",
       "CREATE INDEX \"pay_date_idx\" ON \"payments\" USING btree (\"date\");"
     ]
+  },
+  {
+    "tag": "0001_consult_addenda",
+    "statements": [
+      "ALTER TABLE \"consultations\" ADD COLUMN \"addenda\" jsonb DEFAULT '[]'::jsonb NOT NULL;"
+    ]
   }
 ];

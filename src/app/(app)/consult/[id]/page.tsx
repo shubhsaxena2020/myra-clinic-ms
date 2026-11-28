@@ -6,11 +6,11 @@ import { getDb } from "@/db";
 import * as s from "@/db/schema";
 import { can } from "@/lib/permissions";
 import { getAllSettings } from "@/lib/settings";
-import { fmtDate, istDate } from "@/lib/time";
+import { fmtDate, fmtDateTime, istDate } from "@/lib/time";
 import { ageSex, patientAge } from "@/server/queries";
 import { INVESTIGATIONS, CAST_DEFAULT_WEEKS } from "@/lib/clinical/references";
-import { castAction, orderInvestigationAction } from "@/actions/clinical";
-import { Alert, Badge, Card, CardBody, CardHeader, Field, Input, LinkButton, Select } from "@/components/ui";
+import { addendumAction, castAction, orderInvestigationAction } from "@/actions/clinical";
+import { Alert, Badge, Card, CardBody, CardHeader, Field, Input, LinkButton, Select, Textarea } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { ConsultEditor } from "@/components/consult-editor";
 import { RxBuilder } from "@/components/rx-builder";
@@ -37,6 +37,7 @@ export default async function ConsultPage(props: PageProps<"/consult/[id]">) {
   const lastRx = prev[0] ? await db.query.prescriptions.findFirst({ where: eq(s.prescriptions.consultationId, prev[0].id) }) : undefined;
   const editable = c.status !== "final" && can(user.role, "clinical.edit") && c.doctorId === user.id;
   const aiOn = settings.ai.enabled;
+  const editableAddendum = c.status === "final" && can(user.role, "clinical.edit") && c.doctorId === user.id;
 
   return (
     <div className="space-y-4">
@@ -75,6 +76,26 @@ export default async function ConsultPage(props: PageProps<"/consult/[id]">) {
         ai={{ enabled: aiOn && settings.ai.dictation, explain: aiOn && settings.ai.explain, consented: true }}
         patientLang={p.preferredLanguage}
       />
+      {c.status === "final" && (
+        <Card>
+          <CardHeader title="Addenda" subtitle="Signed notes are locked; corrections are appended with time and author" />
+          <CardBody className="space-y-2">
+            {c.addenda.length === 0 && <p className="text-sm text-slate-500">No addenda.</p>}
+            {c.addenda.map((a, i) => (
+              <p key={i} className="rounded bg-slate-50 p-2 text-sm">
+                <span className="text-xs text-slate-500">{fmtDateTime(new Date(a.at))} · {a.by}:</span> {a.text}
+              </p>
+            ))}
+            {editableAddendum && (
+              <ActionForm action={addendumAction} className="space-y-2" resetOnSuccess>
+                <input type="hidden" name="id" value={c.id} />
+                <Textarea name="text" maxLength={2000} placeholder="Addendum (e.g. X-ray reviewed: no fracture)" aria-label="Addendum" />
+                <SubmitButton size="sm">Add addendum</SubmitButton>
+              </ActionForm>
+            )}
+          </CardBody>
+        </Card>
+      )}
       <RxBuilder
         consultationId={c.id}
         editable={can(user.role, "rx.write") && c.doctorId === user.id}
