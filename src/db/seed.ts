@@ -440,6 +440,7 @@ export async function seed(db: DB): Promise<string> {
     [1, 2, 3, 4, 5, 6].flatMap((i) => [
       { patientId: id(10, i), purpose: "treatment", channel: "in_person", recordedBy: DEMO_IDS.reception },
       { patientId: id(10, i), purpose: "reminders", channel: "in_person", recordedBy: DEMO_IDS.reception },
+      { patientId: id(10, i), purpose: "ai", channel: "in_person", recordedBy: DEMO_IDS.reception },
     ]),
   );
   return `seeded ${patientsData.length} DEMO patients, ${appts.length} appointments, ${invs.length} invoices`;

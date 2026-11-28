@@ -1,0 +1,31 @@
+import { redirect } from "next/navigation";
+import { getUser } from "@/lib/auth";
+import { isDemoMode } from "@/db";
+import { LoginForm } from "./login-form";
+
+export const metadata = { title: "Sign in" };
+
+export default async function LoginPage(props: PageProps<"/login">) {
+  if (await getUser()) redirect("/dashboard");
+  const sp = await props.searchParams;
+  const next = typeof sp.next === "string" ? sp.next : "";
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-teal-50 via-white to-amber-50 px-4">
+      <div className="w-full max-w-sm">
+        <div className="mb-6 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-brand text-lg font-bold text-white">M</div>
+          <h1 className="text-xl font-semibold text-slate-900">Myra Bone Joint &amp; Spine Clinic</h1>
+          <p className="text-sm text-slate-500">Staff sign-in · Clinic management system</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <LoginForm next={next} />
+        </div>
+        {isDemoMode() && (
+          <p className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            <strong>DEMO MODE.</strong> All patients are fictional. Data lives in memory and resets when the server restarts. Demo logins are listed in the project README.
+          </p>
+        )}
+      </div>
+    </main>
+  );
+}

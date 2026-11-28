@@ -1,0 +1,20 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+/**
+ * Optimistic gate only (cookie present). Real authorisation is enforced server-side in every
+ * page, route handler and server action via requirePage/requirePerm.
+ */
+export function proxy(req: NextRequest) {
+  const has = req.cookies.has("mcms_session");
+  if (!has) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/login";
+    url.searchParams.set("next", req.nextUrl.pathname);
+    return NextResponse.redirect(url);
+  }
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ["/((?!login|api/health|_next/static|_next/image|favicon.ico|robots.txt).*)"],
+};
