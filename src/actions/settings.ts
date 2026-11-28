@@ -12,6 +12,7 @@ import { formObject, toActionError, UserError, type ActionState } from "@/lib/ac
 import { getSetting, putSetting, DEFAULT_SETTINGS } from "@/lib/settings";
 import { ROLES } from "@/lib/permissions";
 import { todayIST } from "@/lib/time";
+import { resetRateLimit } from "@/lib/rate-limit";
 
 const str = (max: number) => z.string().trim().max(max).default("");
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Colour must be like #0f766e");
@@ -233,7 +234,10 @@ export async function saveUserAction(_: ActionState, fd: FormData): Promise<Acti
         patch.sessionVersion = sql`${s.users.sessionVersion} + 1` as unknown as number;
       }
       if (!vals.active) patch.sessionVersion = sql`${s.users.sessionVersion} + 1` as unknown as number;
-      if (unlock) Object.assign(patch, { failedLogins: 0, lockedUntil: null });
+      if (unlock) {
+        Object.assign(patch, { failedLogins: 0, lockedUntil: null });
+        resetRateLimit(`login-fail-user:${vals.email}`);
+      }
       if (reset2fa) Object.assign(patch, { totpEnabled: false, totpSecret: null });
       await db.update(s.users).set(patch).where(eq(s.users.id, id));
     } else {

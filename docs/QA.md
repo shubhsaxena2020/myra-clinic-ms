@@ -30,13 +30,30 @@ Date: 2026-11-29 (IST). Environments: local dev (PGlite demo DB) and production 
 - **Printing**: Rx A4/A5 + "body only" for pre-printed pads; receipt (Bill of Supply / Tax invoice) with doctor reg. no.; consent forms bilingual.
 - **Security**: authz on every page/action/route; zod on all inputs; uploads magic-byte sniffed, ≤ 4 MB, served `no-store` with sandbox CSP; CSV injection guard; secure headers (CSP, HSTS, frame-deny, nosniff); no PHI in audit details or logs; AI input pseudonymised.
 
+## Round 2 (2026-11-29, 04:00-05:00 IST)
+Added: 2FA (TOTP, RFC 6238 vectors tested), account lockout, session registry + sign-out-all, public booking API + `/book` + inbox, patient merge/undo, camp mode, Tally CSV, daily summary print, Hindi everywhere.
+
+Bug-hunt findings and fixes:
+| # | Finding | Fix |
+|---|---|---|
+| 13 | Two receptionists could accept the same web booking twice | Claim-first compare-and-set; failures revert the request to pending (unit-tested with concurrent accepts) |
+| 14 | Camp batch could half-save when a later row had a bad mobile | All rows validated (incl. mobile) before any insert |
+| 15 | Translation completeness test silently skipped all attribute strings (`` in a template literal became a backspace) | Fixed extractor; 396 more strings translated; test now covers 856 strings |
+| 16 | In-memory per-account limiter fired before the DB lockout and survived admin unlock | DB lockout is primary (configurable); unlock also clears the limiter |
+| 17 | Public booking IP limit (5/h) too tight for a clinic front desk testing the form | 10/h per IP plus 3/day per phone |
+| 18 | Success messages vanish when the handled card unmounts (inbox, payments) | Handled requests listed under "Recently handled" with status; receipts table updates |
+| 19 | Hindi mode would machine-translate printed legal documents | Print pages are marked `data-no-translate`; Rx/consent were already bilingual by design |
+
+Checked: phone width (375 px) on `/bookings`, `/camps`, `/account`, `/book`; printing of camp sheet (A4 landscape) and daily summary (A4); public endpoint never echoes submitted data (spam and validation responses); public form is iframe-embeddable while every other page keeps `frame-ancestors 'none'`.
+
 ## Open issues / limitations
 - **AI is paused on production**: the AI Gateway refuses requests for billing reasons (free credits typically require a card on file, which I must not add). Owner action in README. All AI buttons show a clear message; the rest works. The exact provider message is visible in Audit log → AI interactions.
 - **Database is a temporary free Prisma Postgres (72 h TTL)**: owner must claim it (link in the git-ignored `.env.db`) or connect Neon/Supabase. If it disappears, the app falls back to the labelled in-memory demo mode automatically.
 - Hindi/English toggle covers navigation and key labels only; printed Rx, advice, consent and WhatsApp templates are fully bilingual.
 - Signed notes are locked; versioned addenda (EM-18) are not built yet.
-- No 2FA / OTP login yet; session = 12 h.
+- 2FA is TOTP only (no SMS/WhatsApp OTP, which would cost money); recovery is an admin reset.
 - Rate limiting is per serverless instance (in-memory); use a shared store for multi-instance hard limits.
 - Documents are stored in Postgres (bytea, 4 MB cap) - fine for a single clinic; move to object storage at scale.
-- Not built yet from FEATURES.md: website-booking inbox, waiting-room TV display, camp mode, doctor leave/holiday blocking, patient merge, DICOM viewer, ABDM integration (fields only), Tally export, PROM patient self-fill links.
+- Not built yet from FEATURES.md: DICOM viewer, ABDM integration (fields only), PROM patient self-fill links, offline mode.
+- Hindi is applied by a phrase dictionary in the browser: dynamic messages that include values (e.g. "Token 5 issued") stay partly English; patient data is never translated.
 - Drug interaction checks are a small rule set, not a licensed DDI database (labelled in the UI).

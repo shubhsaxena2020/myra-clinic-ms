@@ -4,7 +4,9 @@
  * source must have an entry). Clinical terms that doctors use in English (ICD-10 names,
  * drug generics, test names) are deliberately kept in English.
  */
-export const HI: Record<string, string> = {
+import { HI_ATTRS } from "./hi-attrs";
+
+const HI_TEXT: Record<string, string> = {
   // Navigation / shell
   "Myra Clinic MS": "मायरा क्लिनिक MS",
   Account: "खाता",
@@ -505,3 +507,5 @@ export const HI: Record<string, string> = {
   "T-score: ≥ -1 normal, -1 to -2.5 osteopenia range, ≤ -2.5 osteoporosis range (screening only). Uric acid high: > 7 (M), > 6 (F) mg/dL. Consent: participant agrees to screening and to be contacted about results.":
     "T-स्कोर: ≥ -1 सामान्य, -1 से -2.5 ऑस्टियोपीनिया, ≤ -2.5 ऑस्टियोपोरोसिस (केवल जाँच)। यूरिक एसिड अधिक: > 7 (पु), > 6 (म) mg/dL। सहमति: प्रतिभागी जाँच और परिणाम के लिए संपर्क पर सहमत है।",
 };
+
+export const HI: Record<string, string> = { ...HI_TEXT, ...HI_ATTRS };

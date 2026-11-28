@@ -33,6 +33,8 @@ When a real database is connected, the seed creates these same accounts; change 
 - **Billing**: fee master with per-item GST/HSN, quick bill from the queue (fee by visit type/department), role-limited discounts with reason, cash/UPI/card, partial payments, dues, refunds, cancellation, receipts (Bill of Supply / Tax invoice, reg. no.), atomic over-payment protection, daily cash close with variance note and post-close lock.
 - **Dashboard** with today's KPIs; **Settings** (branding/colours, sessions, fees, drugs, staff/roles/fees/reg. no., numbering formats, Rx print, WhatsApp templates, AI switches, PROM licences, clinical pick-list sign-off, privacy/retention/breach contact, branches); **Audit log** (logins, failures, clinical/financial/settings writes, prints, document views, exports, AI calls).
 
+**Round 2**: authenticator-app 2FA (free, no SMS; can be enforced for admins), DB-backed account lockout with admin unlock, device/session list with sign-out-all (`/account`) · public website booking endpoint `POST /api/public/booking` + embeddable form `/book` (rate-limited, honeypot, time-trap, no data echoed) with a reception inbox (`/bookings`) · patient merge with audit trail and 24-hour undo · bone-health camp mode (bulk registration, BMD/uric-acid flags, printable sheet, OPD conversion) · Tally day-book CSV (Sales/Receipt/Payment vouchers, CGST/SGST split) and a printable daily summary · Hindi across every screen (860 phrases) with a completeness test.
+
 **Also**: doctor leave / clinic holidays (block bookings and tokens), waiting-room TV display (`/display`, token numbers only), append-only addenda on signed notes.
 
 **P1**: plaster/cast tracker with removal reminders · OT scheduling with post-op protocol checklist · physio packages + session log + pain trend · investigations worklist (in-house X-ray/BMD/uric acid + external) · pharmacy/implant/consumable inventory with batches, expiry alerts, FEFO dispensing · PROMs (KOOS on; WOMAC/ODI/QuickDASH behind licence toggle, score entry only) · bilingual consent templates (print) · WhatsApp click-to-chat reminder lists (wa.me, free) · reports (footfall, collections by mode, services, diagnoses, doctors, referral, no-show rate) + CSV · admin CSV export & JSON backup · multi-branch records · Hindi/English UI toggle.
@@ -77,8 +79,9 @@ After changing `src/db/schema.ts`: `npm run db:generate` (writes `drizzle/*.sql`
 4. Licensed PROMs (WOMAC, Oswestry, QuickDASH): enable only after the clinic obtains licences.
 
 ## Tests
-- `npm test`: 38 unit tests (Vitest; services run against an in-memory Postgres).
-- `npm run test:e2e`: 18 Playwright runs (desktop + Pixel 7): logins for all roles, role denials, register → token → consult → Rx → sign → print, billing, validation, settings, print pages, phone widths, TV display. Passing locally and against production.
+- `npm test`: 52 unit tests (Vitest; services run against an in-memory Postgres).
+- `npm run test:e2e`: 27 Playwright runs (desktop + Pixel 7): logins for all roles, role denials, register → token → consult → Rx → sign → print, billing, validation, settings, print pages, phone widths, TV display, public booking → inbox, lockout + unlock, 2FA enrolment + sign-in + sign-out-others, camp mode, merge + undo, Tally/day summary, Hindi toggle.
+- Embedding the booking form on the clinic website: `<iframe src="https://myra-clinic-ms.vercel.app/book" style="width:100%;height:640px;border:0"></iframe>`, or POST JSON `{name, phone, preferredDate?, preferredSession?, reason?}` to `/api/public/booking`.
 - CI (GitHub Actions) on every push: lint, typecheck, unit, migrate + seed a real Postgres 16, build, e2e.
 
 ## Security notes

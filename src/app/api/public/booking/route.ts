@@ -23,7 +23,7 @@ export function OPTIONS() {
 
 export async function POST(req: Request) {
   const ip = await clientIp();
-  const rl = rateLimit(`public-booking:${ip}`, 5, 60 * 60_000);
+  const rl = rateLimit(`public-booking:${ip}`, 10, 60 * 60_000);
   if (!rl.ok) return NextResponse.json({ ok: false, message: "Too many requests. Please call the clinic." }, { status: 429, headers: { ...CORS, "Retry-After": String(rl.retryAfterSec) } });
   const len = Number(req.headers.get("content-length") ?? 0);
   if (len > 4096) return NextResponse.json({ ok: false, message: "Request too large." }, { status: 413, headers: CORS });

@@ -29,11 +29,11 @@ export async function loginAction(_: ActionState, fd: FormData): Promise<ActionS
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { email, password } = parsed.data;
   const ip = await clientIp();
-  // Only failed attempts count: 20 per IP per 10 min, 5 per account per 5 min.
+  // Only failed attempts count: 20 per IP per 10 min, 10 per account per 15 min (the DB lockout below is the primary per-account control).
   const ipKey = `login-fail-ip:${ip}`;
   const userKey = `login-fail-user:${email}`;
   const rlIp = isLimited(ipKey, 20);
-  const rlUser = isLimited(userKey, 5);
+  const rlUser = isLimited(userKey, 10);
   if (rlIp.limited || rlUser.limited) {
     return { error: `Too many failed sign-in attempts. Try again in ${Math.max(rlIp.retryAfterSec, rlUser.retryAfterSec)} seconds.` };
   }
@@ -46,7 +46,7 @@ export async function loginAction(_: ActionState, fd: FormData): Promise<ActionS
   }
   if (!u || !ok || !u.active) {
     hit(ipKey, 10 * 60_000);
-    hit(userKey, 5 * 60_000);
+    hit(userKey, 15 * 60_000);
     if (u) {
       const sec = await getSetting(db, "security");
       const fails = u.failedLogins + 1;

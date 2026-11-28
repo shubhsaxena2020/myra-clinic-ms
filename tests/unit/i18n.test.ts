@@ -16,7 +16,7 @@ describe("Hindi translation completeness", () => {
   });
 
   it("entries are non-empty and contain Devanagari (or are intentional codes/brand terms)", () => {
-    const keepEnglish = new Set(["UHID", "MRI", "CT", "UPI", "IP", "HSN/SAC", "English"]);
+    const keepEnglish = new Set(["UHID", "MRI", "CT", "UPI", "IP", "HSN/SAC", "English", "SKU", "SpO2", "HSN", "NEW-CODE", "MRP ₹", "XX-XXXX-XXXX-XXXX", "name@abdm", "X-ray Knee AP/Lat…"]);
     const bad = Object.entries(HI).filter(([k, v]) => !v.trim() || (!/[ऀ-ॿ]/.test(v) && !keepEnglish.has(k)));
     expect(bad).toEqual([]);
   });

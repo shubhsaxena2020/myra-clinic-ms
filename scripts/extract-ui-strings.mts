@@ -38,7 +38,7 @@ export function extractUiStrings(root = process.cwd()): Map<string, string> {
     };
     if (file.endsWith(".tsx")) {
       for (const m of src.matchAll(/>([^<>{}]*[A-Za-z][^<>{}]*)</g)) add(m[1]);
-      for (const a of ATTRS) for (const m of src.matchAll(new RegExp(`\b${a}="([^"]+)"`, "g"))) add(m[1]);
+      for (const a of ATTRS) for (const m of src.matchAll(new RegExp(String.raw`(?:^|\s)${a}="([^"]+)"`, "g"))) add(m[1]);
     }
     for (const m of src.matchAll(/(?:error|message):\s*"([^"]+)"/g)) add(m[1]);
     for (const m of src.matchAll(/(?:UserError|AuthzError)\("([^"]+)"\)/g)) add(m[1]);
