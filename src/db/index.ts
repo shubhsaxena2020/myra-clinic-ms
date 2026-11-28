@@ -32,7 +32,7 @@ async function createPglite(): Promise<DB> {
 async function create(): Promise<DB> {
   const url = process.env.DATABASE_URL;
   if (url) {
-    const client = postgres(url, { max: 5, prepare: false, idle_timeout: 20, connect_timeout: 10 });
+    const client = postgres(url, { max: Number(process.env.DB_POOL_MAX ?? 3), prepare: false, idle_timeout: 10, connect_timeout: 10 });
     try {
       await client`select 1`;
       g.__mcmsMode = "postgres";
