@@ -22,6 +22,7 @@ const TABS = [
   ["whatsapp", "WhatsApp templates"],
   ["ai", "AI & PROMs"],
   ["privacy", "Privacy (DPDP)"],
+  ["security", "Login security"],
   ["branches", "Branches"],
 ] as const;
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -264,6 +265,27 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
       )}
 
       {tab === "branches" && <BranchesTab />}
+
+      {tab === "security" && (
+        <Card>
+          <CardHeader title="Login security" subtitle="Account lockout after repeated failed sign-ins; optional authenticator-app 2FA (free, no SMS)" />
+          <CardBody>
+            <ActionForm action={A.saveSecurityAction} className="grid gap-3 md:grid-cols-3">
+              <label className="flex items-center gap-2 text-sm md:col-span-3">
+                <input type="checkbox" name="requireAdmin2fa" defaultChecked={st.security.requireAdmin2fa} /> Require two-step verification for all admin accounts
+              </label>
+              <Field label="Lock account after N failed sign-ins">
+                <Input name="lockoutThreshold" type="number" min={3} max={20} defaultValue={st.security.lockoutThreshold} />
+              </Field>
+              <Field label="Lock for (minutes)">
+                <Input name="lockoutMinutes" type="number" min={1} max={1440} defaultValue={st.security.lockoutMinutes} />
+              </Field>
+              <div className="flex items-end"><SubmitButton>Save</SubmitButton></div>
+            </ActionForm>
+            <p className="mt-3 text-xs text-slate-500">Unlock a locked account or reset a lost authenticator under Staff &amp; roles. Each user manages their own devices and 2FA on the Account page.</p>
+          </CardBody>
+        </Card>
+      )}
     </div>
   );
 }
@@ -438,6 +460,14 @@ async function UsersTab() {
                 <Field label="Fee new (₹)"><Input name="feeNew" type="number" min={0} defaultValue={u?.feeNew ?? 0} /></Field>
                 <Field label="Fee follow-up (₹)"><Input name="feeFollowUp" type="number" min={0} defaultValue={u?.feeFollowUp ?? 0} /></Field>
                 <label className="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" name="active" defaultChecked={u?.active ?? true} /> Active</label>
+                {u && (
+                  <div className="flex flex-wrap items-end gap-3 pb-2 text-sm md:col-span-4">
+                    {u.lockedUntil && u.lockedUntil > new Date() && <Badge color="red">Locked</Badge>}
+                    {u.totpEnabled && <Badge color="green">2FA on</Badge>}
+                    <label className="flex items-center gap-1"><input type="checkbox" name="unlock" /> Unlock account</label>
+                    <label className="flex items-center gap-1"><input type="checkbox" name="reset2fa" /> Reset 2FA (lost phone)</label>
+                  </div>
+                )}
                 <div className="md:col-span-4"><SubmitButton size="sm">{u ? "Save" : "Create user"}</SubmitButton></div>
               </ActionForm>
             </details>

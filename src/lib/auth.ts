@@ -4,7 +4,9 @@ import { cache } from "react";
 import { SignJWT, jwtVerify } from "jose";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { users } from "@/db/schema";
+import { userSessions, users } from "@/db/schema";
+import { and, isNull } from "drizzle-orm";
+import { getSetting } from "./settings";
 import { can, type Permission, type Role } from "./permissions";
 
 export const SESSION_COOKIE = "mcms_session";
@@ -30,10 +32,17 @@ export type SessionUser = {
   qualification: string;
   department: string;
   branchId: string | null;
+  totpEnabled: boolean;
+  sessionId: string;
 };
 
-export async function createSessionCookie(u: { id: string; role: Role; sessionVersion: number }) {
-  const token = await new SignJWT({ role: u.role, v: u.sessionVersion })
+export async function createSessionCookie(u: { id: string; role: Role; sessionVersion: number }, meta: { ip?: string; userAgent?: string } = {}) {
+  const db = await getDb();
+  const [row] = await db
+    .insert(userSessions)
+    .values({ userId: u.id, ip: (meta.ip ?? "").slice(0, 64), userAgent: (meta.userAgent ?? "").slice(0, 200) })
+    .returning({ id: userSessions.id });
+  const token = await new SignJWT({ role: u.role, v: u.sessionVersion, sid: row.id })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(u.id)
     .setIssuedAt()
@@ -47,6 +56,33 @@ export async function createSessionCookie(u: { id: string; role: Role; sessionVe
     path: "/",
     maxAge: SESSION_HOURS * 3600,
   });
+  return row.id;
+}
+
+const PENDING_COOKIE = "mcms_2fa";
+
+/** Short-lived marker that the password step passed and a TOTP code is still required. */
+export async function setPending2fa(userId: string) {
+  const token = await new SignJWT({ purpose: "2fa" }).setProtectedHeader({ alg: "HS256" }).setSubject(userId).setIssuedAt().setExpirationTime("5m").sign(secret());
+  const jar = await cookies();
+  jar.set(PENDING_COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 300 });
+}
+
+export async function readPending2fa(): Promise<string | null> {
+  const jar = await cookies();
+  const t = jar.get(PENDING_COOKIE)?.value;
+  if (!t) return null;
+  try {
+    const { payload } = await jwtVerify(t, secret(), { algorithms: ["HS256"] });
+    return payload.purpose === "2fa" && payload.sub ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearPending2fa() {
+  const jar = await cookies();
+  jar.delete(PENDING_COOKIE);
 }
 
 export async function clearSessionCookie() {
@@ -65,6 +101,13 @@ export const getUser = cache(async (): Promise<SessionUser | null> => {
     const db = await getDb();
     const u = await db.query.users.findFirst({ where: eq(users.id, payload.sub) });
     if (!u || !u.active || u.sessionVersion !== payload.v) return null;
+    const sid = typeof payload.sid === "string" ? payload.sid : "";
+    if (!sid) return null;
+    const sess = await db.query.userSessions.findFirst({ where: and(eq(userSessions.id, sid), eq(userSessions.userId, u.id), isNull(userSessions.revokedAt)) });
+    if (!sess) return null;
+    if (Date.now() - sess.lastSeenAt.getTime() > 5 * 60_000) {
+      await db.update(userSessions).set({ lastSeenAt: new Date() }).where(eq(userSessions.id, sid));
+    }
     return {
       id: u.id,
       name: u.name,
@@ -74,6 +117,8 @@ export const getUser = cache(async (): Promise<SessionUser | null> => {
       qualification: u.qualification,
       department: u.department,
       branchId: u.branchId,
+      totpEnabled: u.totpEnabled,
+      sessionId: sid,
     };
   } catch {
     return null;
@@ -91,9 +136,17 @@ export class AuthzError extends Error {
 export async function requirePage(perm?: Permission): Promise<SessionUser> {
   const u = await getUser();
   if (!u) redirect("/login");
+  if (await mustEnrol2fa(u)) redirect("/account?enrol=1");
   if (perm && !can(u.role, perm)) redirect("/forbidden");
   return u;
 }
+
+/** Admins must set up 2FA when Settings → Security requires it. */
+export const mustEnrol2fa = cache(async (u: SessionUser) => {
+  if (u.role !== "admin" || u.totpEnabled) return false;
+  const sec = await getSetting(await getDb(), "security");
+  return sec.requireAdmin2fa;
+});
 
 /** For server actions and route handlers: throws AuthzError instead of redirecting. */
 export async function requirePerm(perm: Permission): Promise<SessionUser> {

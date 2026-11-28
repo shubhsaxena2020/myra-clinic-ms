@@ -107,6 +107,7 @@ export const DEFAULT_SETTINGS = {
   promLicences: { WOMAC: false, ODI: false, QUICKDASH: false } as PromLicences,
   clinicalLists: { signedOffBy: "", signedOffOn: "" } as ClinicalLists,
   leaves: [] as Leave[],
+  security: { requireAdmin2fa: false, lockoutThreshold: 5, lockoutMinutes: 15 } as { requireAdmin2fa: boolean; lockoutThreshold: number; lockoutMinutes: number },
   whatsapp: {
     reminder: {
       label: "Appointment reminder",

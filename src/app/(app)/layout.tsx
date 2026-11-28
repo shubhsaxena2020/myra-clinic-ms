@@ -68,6 +68,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 <p className="text-[11px] text-slate-500" data-testid="current-role">{ROLE_LABEL[user.role]}</p>
               </div>
             </div>
+            <a href="/account" className="rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100">Account</a>
             <form action={logoutAction}>
               <button className="rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100">{t(lang, "signOut")}</button>
             </form>

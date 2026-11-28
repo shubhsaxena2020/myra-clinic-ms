@@ -221,6 +221,8 @@ export async function saveUserAction(_: ActionState, fd: FormData): Promise<Acti
         active: z.boolean(),
       })
       .parse({ ...o, active: o.active === "on" || !o.id });
+    const unlock = o.unlock === "on";
+    const reset2fa = o.reset2fa === "on";
     if (v.password && (v.password.length < 10 || !/[A-Za-z]/.test(v.password) || !/\d/.test(v.password))) throw new UserError("Password must be at least 10 characters with letters and digits.");
     const { id, password, ...vals } = v;
     if (id) {
@@ -231,6 +233,8 @@ export async function saveUserAction(_: ActionState, fd: FormData): Promise<Acti
         patch.sessionVersion = sql`${s.users.sessionVersion} + 1` as unknown as number;
       }
       if (!vals.active) patch.sessionVersion = sql`${s.users.sessionVersion} + 1` as unknown as number;
+      if (unlock) Object.assign(patch, { failedLogins: 0, lockedUntil: null });
+      if (reset2fa) Object.assign(patch, { totpEnabled: false, totpSecret: null });
       await db.update(s.users).set(patch).where(eq(s.users.id, id));
     } else {
       if (!password) throw new UserError("Set an initial password for the new user.");
@@ -239,7 +243,7 @@ export async function saveUserAction(_: ActionState, fd: FormData): Promise<Acti
       await db.insert(s.users).values({ ...vals, passwordHash: await bcrypt.hash(password, 10), branchId: admin.branchId });
     }
     revalidatePath("/settings");
-    return done("users", admin, { email_domain: vals.email.split("@")[1], role: vals.role, active: vals.active, passwordChanged: Boolean(password) });
+    return done("users", admin, { email_domain: vals.email.split("@")[1], role: vals.role, active: vals.active, passwordChanged: Boolean(password), unlock, reset2fa });
   } catch (e) {
     return toActionError(e);
   }
@@ -289,6 +293,24 @@ export async function removeLeaveAction(_: ActionState, fd: FormData): Promise<A
     const cur = await getSetting(db, "leaves");
     await putSetting(db, "leaves", cur.filter((l) => !(l.date === date && l.doctorId === doctorId)));
     return done("leaves", user, { removed: date });
+  } catch (e) {
+    return toActionError(e);
+  }
+}
+
+export async function saveSecurityAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const user = await requirePerm("settings.manage");
+    const o = formObject(fd);
+    const v = z
+      .object({ requireAdmin2fa: z.boolean(), lockoutThreshold: z.coerce.number().int().min(3).max(20), lockoutMinutes: z.coerce.number().int().min(1).max(1440) })
+      .parse({ ...o, requireAdmin2fa: o.requireAdmin2fa === "on" });
+    if (v.requireAdmin2fa) {
+      const me = await (await getDb()).query.users.findFirst({ where: eq(s.users.id, user.id) });
+      if (!me?.totpEnabled) throw new UserError("Turn on two-step verification for your own account first (Account page), so you are not locked out.");
+    }
+    await putSetting(await getDb(), "security", v);
+    return done("security", user, v);
   } catch (e) {
     return toActionError(e);
   }
