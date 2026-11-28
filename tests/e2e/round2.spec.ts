@@ -7,6 +7,7 @@ test.describe.configure({ mode: "serial" });
 const id = uniq();
 const staffEmail = `qa.${id.toLowerCase()}@myra.demo`;
 const staffPass = `Qa-${id}-pass-2026`;
+const webPhone = `9${String(Date.now()).slice(-9)}`;
 
 async function signIn(page: Page, email: string, password: string) {
   await page.context().clearCookies();
@@ -30,7 +31,7 @@ test("public booking form -> reception inbox -> accept into appointment", async 
   await page.goto("/book");
   await page.waitForTimeout(3200); // time-trap: humans take > 3 s
   await page.getByLabel("Full name / पूरा नाम").fill(`Web Visitor ${id}`);
-  await page.getByLabel("Mobile / मोबाइल").fill("9000077772");
+  await page.getByLabel("Mobile / मोबाइल").fill(webPhone);
   await page.getByLabel("Problem (optional) / समस्या").fill("Back pain");
   await page.getByTestId("book-request").click();
   await expect(page.getByText("Thank you. The clinic will call you")).toBeVisible();
