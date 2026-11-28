@@ -12,6 +12,11 @@ import { fillTemplate, fmtINR, waLink } from "@/lib/format";
 import { ageSex } from "@/server/queries";
 import { PROMS } from "@/lib/clinical/proms";
 import { consentAction, deletePatientAction, promAction } from "@/actions/patients";
+import { mergeAction, undoMergeAction } from "@/actions/round2";
+import { UNDO_HOURS } from "@/server/merge";
+import { ActionForm, SubmitButton } from "@/components/form";
+import { PatientPicker } from "@/components/patient-picker";
+import { ne } from "drizzle-orm";
 import { Alert, Badge, Card, CardBody, CardHeader, EmptyState, LinkButton, PageHeader, StatusBadge, Table, Td, Th } from "@/components/ui";
 import { InlineAction } from "@/components/form";
 import { PromForm, UploadDocument } from "@/components/patient-widgets";
@@ -362,11 +367,50 @@ export default async function PatientPage(props: PageProps<"/patients/[id]">) {
         </Card>
       </div>
 
+      {can(user.role, "patients.delete") && <MergePanel patientId={p.id} phone={p.phone} />}
+
       {can(user.role, "patients.delete") && (
         <div className="flex justify-end">
           <InlineAction action={deletePatientAction} fields={{ id: p.id }} label="Archive patient (soft delete)" variant="danger" confirm="Archive this patient? Records are kept for the retention period." />
         </div>
       )}
     </div>
+  );
+}
+
+async function MergePanel({ patientId, phone }: { patientId: string; phone: string }) {
+  const db = await getDb();
+  const same = await db.select().from(s.patients).where(and(eq(s.patients.phone, phone), ne(s.patients.id, patientId), isNull(s.patients.deletedAt)));
+  const merges = await db.select().from(s.patientMerges).where(eq(s.patientMerges.primaryId, patientId)).orderBy(desc(s.patientMerges.createdAt));
+  return (
+    <Card>
+      <CardHeader title="Duplicate records (merge)" subtitle={`Moves all visits, bills, Rx, documents and consents from the duplicate into this patient. Allergies and history are combined. Undo within ${UNDO_HOURS} hours.`} />
+      <CardBody className="space-y-3">
+        {same.length > 0 && (
+          <p className="text-sm">
+            Same mobile: {same.map((x) => `${x.name} (${x.uhid})`).join(", ")} <span className="text-xs text-slate-500">(families share numbers; merge only if it is the same person)</span>
+          </p>
+        )}
+        <ActionForm action={mergeAction} className="grid gap-2 md:grid-cols-3">
+          <input type="hidden" name="primaryId" value={patientId} />
+          <div className="md:col-span-2"><PatientPicker name="duplicateId" /></div>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="confirm" /> I checked this is the same person</label>
+          <SubmitButton variant="warning" data-testid="merge-submit">Merge duplicate into this record</SubmitButton>
+        </ActionForm>
+        {merges.length > 0 && (
+          <ul className="space-y-1 text-sm">
+            {merges.map((m) => {
+              const undoable = !m.undoneAt && new Date().getTime() - m.createdAt.getTime() < UNDO_HOURS * 3600_000;
+              return (
+                <li key={m.id} className="flex flex-wrap items-center gap-2">
+                  <span>Merged {fmtDateTime(m.createdAt)} · {Object.entries(m.moved).filter(([k]) => !k.startsWith("__")).map(([k, ids]) => `${ids.length} ${k}`).join(", ") || "no linked records"}</span>
+                  {m.undoneAt ? <Badge>Undone</Badge> : undoable ? <InlineAction action={undoMergeAction} fields={{ id: m.id }} label="Undo merge" confirm="Undo this merge?" /> : <Badge>Final</Badge>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </CardBody>
+    </Card>
   );
 }
