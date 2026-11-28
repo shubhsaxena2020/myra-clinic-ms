@@ -26,7 +26,16 @@ export default async function DayClosePage() {
     .groupBy(s.users.name, s.payments.mode);
   return (
     <div className="max-w-4xl space-y-4">
-      <PageHeader title="Daily cash close" subtitle={fmtDate(today)} />
+      <PageHeader
+        title="Daily cash close"
+        subtitle={fmtDate(today)}
+        actions={
+          <>
+            <a className="inline-flex h-9 items-center rounded-md border border-slate-300 bg-white px-3 text-sm" href={`/print/day-summary?date=${today}`} target="_blank" rel="noreferrer">Daily summary (print/PDF)</a>
+            <a className="inline-flex h-9 items-center rounded-md border border-slate-300 bg-white px-3 text-sm" href={`/api/export/tally?from=${today.slice(0, 8)}01&to=${today}`}>Tally CSV (this month)</a>
+          </>
+        }
+      />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Expected cash in drawer" value={fmtINR(t.expectedCash)} sub="Cash received - cash refunds" />
         <Stat label="UPI" value={fmtINR(t.upi)} />

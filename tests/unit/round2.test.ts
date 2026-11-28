@@ -44,3 +44,23 @@ describe("public booking requests", () => {
     expect((await db.query.bookingRequests.findFirst({ where: eq(s.bookingRequests.id, req.id) }))?.status).toBe("pending");
   });
 });
+
+import { tallyRows } from "@/server/tally";
+import { createInvoice } from "@/server/billing";
+import { createPatient } from "@/server/patients";
+describe("Tally export", () => {
+  it("splits GST into CGST/SGST, pro-rates discount and adds receipts", async () => {
+    const p = await createPatient(db, { name: "Tally Test", gender: "M", ageYears: "50", phone: "9000055530" }, null, null);
+    const svcs = await db.select().from(s.services);
+    const cons = svcs.find((x) => x.code === "CONS-NEW")!;
+    const belt = svcs.find((x) => x.code === "BRACE-LS")!;
+    const inv = await createInvoice(db, { patientId: p.id, lines: [{ serviceId: cons.id, qty: 1 }, { serviceId: belt.id, qty: 1 }], discount: 135, discountReason: "Camp", payNow: 0, payMode: "cash" }, { id: DEMO_IDS.billing, role: "billing", branchId: DEMO_IDS.branchMain });
+    const rows = (await tallyRows(db, todayIST(), todayIST())).filter((r) => r["Voucher No"] === inv.invoiceNo);
+    expect(rows.map((r) => r.Ledger).sort()).toEqual(["Consultation Fees", "Pharmacy Sales"]);
+    const beltRow = rows.find((r) => r.Ledger === "Pharmacy Sales")!;
+    expect(beltRow["Taxable Value"]).toBe(765); // 850 - 10% pro-rated discount
+    expect(beltRow.CGST + beltRow.SGST).toBeCloseTo(38.25, 2);
+    expect(rows.reduce((a, r) => a + r.Amount, 0)).toBeCloseTo(inv.total, 2);
+    expect(rows[0].Date).toMatch(/^\d{2}-\d{2}-\d{4}$/);
+  });
+});
