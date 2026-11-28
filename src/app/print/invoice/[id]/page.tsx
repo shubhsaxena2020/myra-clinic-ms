@@ -32,7 +32,7 @@ export default async function PrintInvoice(props: PageProps<"/print/invoice/[id]
   const hasTax = items.some((i) => i.gstRate > 0);
   const due = Math.max(0, inv.total - (inv.paid - inv.refunded));
   return (
-    <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0">
+    <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0" data-no-translate>
       <style>{`@page { size: A5; margin: 10mm; }`}</style>
       <div className="no-print mx-auto mb-4 flex max-w-xl gap-2 px-4">
         <PrintButton label="Print receipt" />

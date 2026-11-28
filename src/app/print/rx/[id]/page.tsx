@@ -36,7 +36,7 @@ export default async function PrintRx(props: PageProps<"/print/rx/[id]">) {
   const vitals = c?.examination?.vitals;
 
   return (
-    <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0">
+    <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0" data-no-translate>
       <style>{`@page { size: ${paper}; margin: 10mm; } @media print { .sheet { box-shadow: none !important; width: auto !important; min-height: auto !important; } }`}</style>
       <div className="no-print mx-auto mb-4 flex max-w-3xl flex-wrap items-center gap-2 px-4">
         <PrintButton label="Print prescription" />

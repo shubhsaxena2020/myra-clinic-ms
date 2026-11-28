@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { isDemoMode } from "@/db";
 import { LoginForm } from "./login-form";
+import { setLangAction } from "@/actions/session";
+import { getLang } from "@/lib/i18n";
 
 export const metadata = { title: "Sign in" };
 
@@ -9,9 +11,14 @@ export default async function LoginPage(props: PageProps<"/login">) {
   if (await getUser()) redirect("/dashboard");
   const sp = await props.searchParams;
   const next = typeof sp.next === "string" ? sp.next : "";
+  const lang = await getLang();
   return (
     <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-teal-50 via-white to-amber-50 px-4">
       <div className="w-full max-w-sm">
+        <form action={setLangAction} className="mb-3 flex justify-end">
+          <input type="hidden" name="lang" value={lang === "hi" ? "en" : "hi"} />
+          <button className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs" aria-label="Switch language">{lang === "hi" ? "English" : "हिन्दी"}</button>
+        </form>
         <div className="mb-6 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-brand text-lg font-bold text-white">M</div>
           <h1 className="text-xl font-semibold text-slate-900">Myra Bone Joint &amp; Spine Clinic</h1>

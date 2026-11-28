@@ -22,7 +22,7 @@ export default async function ConsentPrint(props: PageProps<"/print/consent">) {
   const t = templates.find((x) => x.id === sp.t) ?? templates[0];
   const st = await getAllSettings(db);
   return (
-    <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0">
+    <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0" data-no-translate>
       <style>{`@page { size: A4; margin: 15mm; }`}</style>
       <div className="no-print mx-auto mb-4 flex max-w-3xl flex-wrap gap-2 px-4">
         <PrintButton label="Print consent" />
