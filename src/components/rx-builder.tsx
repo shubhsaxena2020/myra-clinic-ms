@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useActionState, useMemo, useState } from "react";
 import { Sparkles, Trash2 } from "lucide-react";
 import { saveRxAction } from "@/actions/clinical";
 import { checkPrescription } from "@/lib/clinical/rx-safety";
@@ -49,9 +49,7 @@ export function RxBuilder({
   const warnings = useMemo(() => checkPrescription(items, { allergies: patient.allergies, ageYears: patient.ageYears, history: patient.history, currentMeds: patient.currentMeds }), [items, patient]);
   const savedId = state.ok ? (state.data as { id: string } | undefined)?.id : undefined;
 
-  useEffect(() => {
-    setAck((a) => a.filter((id) => warnings.some((w) => w.id === id)));
-  }, [warnings]);
+  const ackValid = ack.filter((id) => warnings.some((w) => w.id === id));
 
   const add = (d: Drug) => {
     setItems((o) => [...o, { drugId: d.id, name: d.brand, generic: d.generic, strength: d.strength, form: d.form, classes: d.classes, frequency: d.frequency, timing: d.timing, duration: d.duration, instructionsEn: d.instructionsEn, instructionsHi: d.instructionsHi }]);
@@ -113,7 +111,7 @@ export function RxBuilder({
         ) : (
           <form action={action} className="space-y-3">
             <input type="hidden" name="consultationId" value={consultationId} />
-            <input type="hidden" name="payload" value={JSON.stringify({ items, advice, adviceHi, acknowledged: ack })} />
+            <input type="hidden" name="payload" value={JSON.stringify({ items, advice, adviceHi, acknowledged: ackValid })} />
             <div className="flex flex-wrap items-end gap-2">
               <Field label="Template" className="w-56">
                 <Select

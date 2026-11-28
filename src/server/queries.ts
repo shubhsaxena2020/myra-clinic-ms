@@ -4,7 +4,7 @@ import { appointments, patients, users } from "@/db/schema";
 import { ageFromDob, todayIST } from "@/lib/time";
 
 export async function listDoctors(db: DB) {
-  return db.select().from(users).where(and(eq(users.role, "doctor"), eq(users.active, true))).orderBy(asc(users.name));
+  return db.select().from(users).where(and(eq(users.role, "doctor"), eq(users.active, true))).orderBy(sql`case when ${users.department} = 'Orthopaedics' then 0 else 1 end`, asc(users.name));
 }
 
 export function patientAge(p: { dob: string | null; ageYears: number | null }) {

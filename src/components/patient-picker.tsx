@@ -16,10 +16,7 @@ export function PatientPicker({ name = "patientId", initial, autoFocus }: { name
 
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
-    if (q.trim().length < 2) {
-      setHits([]);
-      return;
-    }
+    if (q.trim().length < 2) return;
     timer.current = setTimeout(async () => {
       try {
         const r = await fetch(`/api/patients/search?q=${encodeURIComponent(q)}`);
@@ -76,7 +73,7 @@ export function PatientPicker({ name = "patientId", initial, autoFocus }: { name
           aria-controls="patient-hits"
         />
       )}
-      {open && !sel && (
+      {open && !sel && q.trim().length >= 2 && (
         <ul id="patient-hits" role="listbox" className="absolute z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-slate-200 bg-white shadow-lg">
           {hits.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">No match. Register a new patient.</li>}
           {hits.map((h, i) => (

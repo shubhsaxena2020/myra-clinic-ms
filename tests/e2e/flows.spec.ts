@@ -70,7 +70,7 @@ test("doctor: start consult, ICD-10, Rx with allergy warning, sign", async ({ pa
   await expect(page.getByText(/Prescription RX-.* saved/)).toBeVisible();
   page.once("dialog", (d) => d.accept());
   await page.getByTestId("sign-note").click();
-  await expect(page.getByText("Signed and locked.")).toBeVisible();
+  await expect(page.getByText("Signed and locked. Visit marked done.")).toBeVisible();
   const href = await page.getByRole("link", { name: "Print latest" }).getAttribute("href");
   await page.goto(href!);
   await expect(page.getByText("ACECLOFENAC + PARACETAMOL").first()).toBeVisible();
@@ -87,9 +87,9 @@ test("billing: invoice with partial payment then full payment", async ({ page })
   await page.waitForURL(/\/billing\/[0-9a-f-]{36}$/);
   await expect(page.getByTestId("invoice-status")).toHaveText("partial");
   await page.getByTestId("collect").click();
-  await expect(page.getByText(/Receipt RCP\/.* saved/)).toBeVisible();
-  await page.reload();
   await expect(page.getByTestId("invoice-status")).toHaveText("paid");
+  await expect(page.getByTestId("balance-due")).toHaveText("₹0");
+  await expect(page.locator("td", { hasText: /^RCP\// })).toHaveCount(2);
 });
 
 test("@mobile doctor queue and reception are usable on a phone", async ({ page }) => {

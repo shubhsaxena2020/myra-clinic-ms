@@ -48,7 +48,6 @@ export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; g
 export function SideNav({ items, clinicName }: { items: NavItem[]; clinicName: string }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [path]);
   const groups = [...new Set(items.map((i) => i.group))];
   const list = (
     <nav aria-label="Main" className="space-y-4 px-2 py-3">
@@ -66,6 +65,7 @@ export function SideNav({ items, clinicName }: { items: NavItem[]; clinicName: s
                     <Link
                       href={i.href}
                       aria-current={active ? "page" : undefined}
+                      onClick={() => setOpen(false)}
                       className={cn(
                         "flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-teal-50/90 hover:bg-white/10",
                         active && "bg-white/15 font-medium text-white",
