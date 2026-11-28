@@ -54,6 +54,7 @@ export default async function ReceptionPage(props: PageProps<"/reception">) {
           <>
             <LinkButton href="/patients/new?next=walkin" variant="secondary">+ New patient</LinkButton>
             <LinkButton href="/appointments" variant="secondary">Book appointment</LinkButton>
+            <LinkButton href="/display" variant="secondary" target="_blank">TV display</LinkButton>
           </>
         }
       />

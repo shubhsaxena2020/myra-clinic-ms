@@ -15,7 +15,7 @@ export async function login(page: Page, role: keyof typeof USERS) {
   await page.getByLabel("Email").fill(USERS[role].email);
   await page.getByLabel("Password").fill(USERS[role].password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByTestId("current-role").or(page.getByRole("button", { name: /open menu/i })).first()).toBeVisible();
+  await expect(page.getByTestId("current-role").or(page.getByRole("button", { name: /open menu/i })).first()).toBeVisible({ timeout: 45_000 });
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 }
 

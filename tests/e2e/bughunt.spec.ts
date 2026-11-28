@@ -87,3 +87,11 @@ test("@mobile doctor can read a consultation and Rx on a phone", async ({ page }
   }
   await expect(page.getByText("Prescription", { exact: true })).toBeVisible();
 });
+
+test("waiting-room display shows tokens without patient names", async ({ page }) => {
+  await login(page, "receptionist");
+  await page.goto("/display");
+  await expect(page.getByText("Now serving · अभी").first()).toBeVisible();
+  await expect(page.getByTestId("now-serving").first()).toBeVisible();
+  await expect(page.getByText(/DEMO-\d{4}/)).toHaveCount(0);
+});
