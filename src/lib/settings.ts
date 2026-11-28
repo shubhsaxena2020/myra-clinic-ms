@@ -1,0 +1,160 @@
+import { eq } from "drizzle-orm";
+import type { DB } from "@/db";
+import { settings } from "@/db/schema";
+
+export type ClinicProfile = {
+  name: string;
+  nameHi: string;
+  tagline: string;
+  address: string;
+  city: string;
+  phone: string;
+  phoneAlt: string;
+  whatsapp: string;
+  email: string;
+  gstin: string;
+  hfrId: string;
+  logoText: string;
+  primaryColor: string;
+  accentColor: string;
+};
+
+export type OpdSession = { name: string; start: string; end: string; maxTokens: number };
+export type Hours = { days: number[]; sessions: OpdSession[]; slotMinutes: number };
+
+export type Numbering = { uhid: string; invoice: string; receipt: string; rx: string };
+
+export type RxHeader = {
+  paper: "A4" | "A5";
+  showLetterhead: boolean;
+  footer: string;
+  footerHi: string;
+  marginTopMm: number;
+};
+
+export type Privacy = {
+  retentionYears: number;
+  auditRetentionYears: number;
+  grievanceOfficer: string;
+  breachContact: string;
+  receptionCanViewClinical: boolean;
+};
+
+export type AiSettings = {
+  enabled: boolean;
+  dictation: boolean;
+  rxDraft: boolean;
+  explain: boolean;
+  messages: boolean;
+  analytics: boolean;
+};
+
+export type PromLicences = { WOMAC: boolean; ODI: boolean; QUICKDASH: boolean };
+
+export type ClinicalLists = { signedOffBy: string; signedOffOn: string };
+
+export type WaTemplates = Record<string, { label: string; text: string }>;
+
+export const DEFAULT_SETTINGS = {
+  clinic: {
+    name: "Myra Bone Joint and Spine Clinic",
+    nameHi: "मायरा बोन जॉइंट एंड स्पाइन क्लिनिक",
+    tagline: "Move Better. Live Better.",
+    address: "O-134, 1st Floor, Behind KDMA, Near Nageshwar Apartment, Awas Vikas Keshav Puram, Kalyanpur",
+    city: "Kanpur, Uttar Pradesh - 208017",
+    phone: "9369941228",
+    phoneAlt: "7054957955",
+    whatsapp: "9369941228",
+    email: "",
+    gstin: "",
+    hfrId: "",
+    logoText: "MYRA",
+    primaryColor: "#0f766e",
+    accentColor: "#f59e0b",
+  } satisfies ClinicProfile,
+  hours: {
+    days: [1, 2, 3, 4, 5, 6],
+    sessions: [
+      { name: "Morning", start: "10:00", end: "14:00", maxTokens: 40 },
+      { name: "Evening", start: "17:00", end: "20:00", maxTokens: 40 },
+    ],
+    slotMinutes: 15,
+  } satisfies Hours,
+  numbering: {
+    uhid: "MYR-{YYYY}-{SEQ:6}",
+    invoice: "INV/{FY}/{SEQ:5}",
+    receipt: "RCP/{FY}/{SEQ:5}",
+    rx: "RX-{YYYY}{MM}-{SEQ:5}",
+  } satisfies Numbering,
+  rx: {
+    paper: "A5",
+    showLetterhead: true,
+    footer: "Not valid for medico-legal purposes. Follow up as advised.",
+    footerHi: "बताई गई तारीख़ पर दोबारा दिखाएँ। दवा डॉक्टर की सलाह के बिना बंद न करें।",
+    marginTopMm: 0,
+  } satisfies RxHeader,
+  privacy: {
+    retentionYears: 3,
+    auditRetentionYears: 1,
+    grievanceOfficer: "",
+    breachContact: "",
+    receptionCanViewClinical: false,
+  } satisfies Privacy,
+  ai: { enabled: true, dictation: true, rxDraft: true, explain: true, messages: true, analytics: true } satisfies AiSettings,
+  promLicences: { WOMAC: false, ODI: false, QUICKDASH: false } satisfies PromLicences,
+  clinicalLists: { signedOffBy: "", signedOffOn: "" } satisfies ClinicalLists,
+  whatsapp: {
+    reminder: {
+      label: "Appointment reminder",
+      text: "Namaste {name}, this is a reminder of your appointment with {doctor} at {clinic} on {date} {time}. Token: {token}. Call {phone} to reschedule.",
+    },
+    token: {
+      label: "Token / queue update",
+      text: "Namaste {name}, your token number is {token} for {doctor} today at {clinic}. Please reach 10 minutes early.",
+    },
+    followup: {
+      label: "Follow-up due",
+      text: "Namaste {name}, your follow-up with {doctor} is due on {date}. Please call {phone} or reply to book a time.",
+    },
+    cast: {
+      label: "Plaster removal due",
+      text: "Namaste {name}, your plaster ({site}) is due for removal/review on {date} at {clinic}. Please bring your X-rays.",
+    },
+    dues: {
+      label: "Payment due",
+      text: "Namaste {name}, an amount of {amount} is pending at {clinic} (invoice {invoice}). Please clear it at your next visit.",
+    },
+    rx: {
+      label: "Prescription summary",
+      text: "Namaste {name}, your prescription from {doctor} ({date}): {rx}. Follow-up: {followup}.",
+    },
+  } satisfies WaTemplates,
+};
+
+export type SettingsShape = typeof DEFAULT_SETTINGS;
+export type SettingKey = keyof SettingsShape;
+
+export async function getSetting<K extends SettingKey>(db: DB, key: K): Promise<SettingsShape[K]> {
+  const row = await db.query.settings.findFirst({ where: eq(settings.key, key) });
+  const def = DEFAULT_SETTINGS[key];
+  if (!row) return def;
+  if (Array.isArray(def) || typeof def !== "object") return row.value as SettingsShape[K];
+  return { ...def, ...(row.value as object) } as SettingsShape[K];
+}
+
+export async function getAllSettings(db: DB): Promise<SettingsShape> {
+  const rows = await db.select().from(settings);
+  const out = structuredClone(DEFAULT_SETTINGS) as Record<string, unknown>;
+  for (const r of rows) {
+    const def = (DEFAULT_SETTINGS as Record<string, unknown>)[r.key];
+    out[r.key] = def && typeof def === "object" && !Array.isArray(def) ? { ...(def as object), ...(r.value as object) } : r.value;
+  }
+  return out as SettingsShape;
+}
+
+export async function putSetting<K extends SettingKey>(db: DB, key: K, value: SettingsShape[K]) {
+  await db
+    .insert(settings)
+    .values({ key, value, updatedAt: new Date() })
+    .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: new Date() } });
+}
