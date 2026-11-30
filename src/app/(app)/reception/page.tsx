@@ -28,12 +28,15 @@ export default async function ReceptionPage(props: PageProps<"/reception">) {
   const user = await requirePage("appointments.manage");
   const sp = await props.searchParams;
   const db = await getDb();
-  const doctors = await listDoctors(db);
-  const doctorFilter = typeof sp.doctor === "string" && doctors.some((d) => d.id === sp.doctor) ? sp.doctor : undefined;
-  const rows = await queueFor(db, todayIST(), doctorFilter);
-  const settings = await getAllSettings(db);
-  const walkinId = typeof sp.walkin === "string" ? sp.walkin : null;
-  const pre = walkinId ? await db.query.patients.findFirst({ where: eq(patients.id, walkinId) }) : null;
+  const walkinId = typeof sp.walkin === "string" && /^[0-9a-f-]{36}$/i.test(sp.walkin) ? sp.walkin : null;
+  const reqDoctor = typeof sp.doctor === "string" && /^[0-9a-f-]{36}$/i.test(sp.doctor) ? sp.doctor : undefined;
+  const [doctors, rows, settings, pre] = await Promise.all([
+    listDoctors(db),
+    queueFor(db, todayIST(), reqDoctor),
+    getAllSettings(db),
+    walkinId ? db.query.patients.findFirst({ where: eq(patients.id, walkinId) }) : Promise.resolve(undefined),
+  ]);
+  const doctorFilter = reqDoctor && doctors.some((d) => d.id === reqDoctor) ? reqDoctor : undefined;
   const now = new Date();
 
   const cols = [

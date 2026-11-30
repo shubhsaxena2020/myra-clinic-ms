@@ -20,7 +20,6 @@ export default async function DisplayPage() {
       <header className="mb-6 flex items-end justify-between">
         <div>
           <h1 className="text-3xl font-bold">{clinic.name}</h1>
-          <p className="text-lg text-slate-300">{clinic.nameHi}</p>
         </div>
         <p className="text-2xl tabular text-slate-300">{fmtDate(todayIST())} · {istTime()}</p>
       </header>
@@ -35,11 +34,11 @@ export default async function DisplayPage() {
               <p className="text-sm text-slate-400">{d.department}</p>
               <div className="mt-4 flex items-center gap-6">
                 <div>
-                  <p className="text-sm uppercase tracking-wide text-teal-300">Now serving · अभी</p>
+                  <p className="text-sm uppercase tracking-wide text-teal-300">Now serving</p>
                   <p className="text-7xl font-bold tabular text-teal-300" data-testid="now-serving">{now.length ? now.join(", ") : "—"}</p>
                 </div>
                 <div>
-                  <p className="text-sm uppercase tracking-wide text-amber-300">Next · अगला</p>
+                  <p className="text-sm uppercase tracking-wide text-amber-300">Next</p>
                   <p className="text-4xl font-semibold tabular text-amber-200">{next.length ? next.join("  ") : "—"}</p>
                 </div>
               </div>
@@ -47,7 +46,7 @@ export default async function DisplayPage() {
           );
         })}
       </div>
-      <p className="mt-8 text-center text-slate-400">Please wait for your token number · कृपया अपने टोकन नंबर की प्रतीक्षा करें</p>
+      <p className="mt-8 text-center text-slate-400">Please wait for your token number to be called</p>
     </main>
   );
 }

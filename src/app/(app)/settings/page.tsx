@@ -136,13 +136,16 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" name="showLetterhead" defaultChecked={st.rx.showLetterhead} /> Print full letterhead (untick for pre-printed pads)
                 </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" name="bilingual" defaultChecked={st.rx.bilingual} /> Bilingual prescriptions: add Hindi dosing and advice lines for patients (off by default)
+                </label>
                 <Field label="Top margin for pre-printed pads (mm)">
                   <Input name="marginTopMm" type="number" min={0} max={80} defaultValue={st.rx.marginTopMm} />
                 </Field>
                 <Field label="Footer (English)">
                   <Input name="footer" defaultValue={st.rx.footer} maxLength={300} />
                 </Field>
-                <Field label="Footer (Hindi)">
+                <Field label="Footer (Hindi, bilingual Rx only)">
                   <Input name="footerHi" defaultValue={st.rx.footerHi} maxLength={300} />
                 </Field>
                 <SubmitButton>Save</SubmitButton>

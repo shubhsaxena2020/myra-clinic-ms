@@ -18,7 +18,8 @@ export default async function Dashboard() {
   const db = await getDb();
   const today = todayIST();
   const hour = Number(istTime().slice(0, 2));
-  const queue = await queueFor(db, today);
+  const showMoneyEarly = can(user.role, "billing.view");
+  const [queue, totalsEarly] = await Promise.all([queueFor(db, today), showMoneyEarly ? dayTotals(db, today, null) : Promise.resolve(null)]);
   const arrived = queue.filter((r) => r.a.tokenNo !== null && r.a.status !== "cancelled");
   const waiting = queue.filter((r) => r.a.status === "checked_in");
   const seen = queue.filter((r) => r.a.status === "done");
@@ -27,7 +28,7 @@ export default async function Dashboard() {
   const avgWait = waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : null;
   const newCount = arrived.filter((r) => r.a.visitType === "new").length;
   const showMoney = can(user.role, "billing.view");
-  const totals = showMoney ? await dayTotals(db, today, null) : null;
+  const totals = showMoney ? totalsEarly : null;
   const clinical = can(user.role, "clinical.view");
   const [castsDue, surgeries, pendingInv, lowStock, expiring, followUps] = await Promise.all([
     clinical

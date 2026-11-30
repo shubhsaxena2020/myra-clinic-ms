@@ -21,6 +21,7 @@ export function RxBuilder({
   diagnoses,
   existing,
   aiEnabled,
+  bilingual = false,
 }: {
   consultationId: string;
   editable: boolean;
@@ -31,6 +32,7 @@ export function RxBuilder({
   diagnoses: Diagnosis[];
   existing: { id: string; rxNo: string; items: string; at: string }[];
   aiEnabled: boolean;
+  bilingual?: boolean;
 }) {
   const [items, setItems] = useState<RxItem[]>([]);
   const [advice, setAdvice] = useState("");
@@ -87,7 +89,7 @@ export function RxBuilder({
     <Card>
       <CardHeader
         title="Prescription"
-        subtitle="Generic names print in CAPITALS (NMC). Hindi + English instructions."
+        subtitle={bilingual ? "Generic names print in CAPITALS (NMC). Hindi + English instructions." : "Generic names print in CAPITALS (NMC)."}
         action={
           existing[0] ? (
             <LinkButton size="sm" variant="secondary" href={`/print/rx/${existing[0].id}`} target="_blank">
@@ -200,13 +202,15 @@ export function RxBuilder({
                 <p className="text-[11px] text-red-800">Basic rule-based checks only (not a licensed interaction database). The prescribing doctor remains responsible.</p>
               </div>
             )}
-            <div className="grid gap-2 md:grid-cols-2">
-              <Field label="Advice (English)">
+            <div className={`grid gap-2 ${bilingual ? "md:grid-cols-2" : ""}`}>
+              <Field label="Advice">
                 <Textarea value={advice} onChange={(e) => setAdvice(e.target.value.slice(0, 3000))} />
               </Field>
-              <Field label="सलाह (Hindi)">
-                <Textarea value={adviceHi} onChange={(e) => setAdviceHi(e.target.value.slice(0, 3000))} lang="hi" />
-              </Field>
+              {bilingual && (
+                <Field label="Advice (Hindi, printed on bilingual Rx)">
+                  <Textarea value={adviceHi} onChange={(e) => setAdviceHi(e.target.value.slice(0, 3000))} lang="hi" />
+                </Field>
+              )}
             </div>
             <div className="flex flex-wrap gap-1">
               {ADVICE_LIBRARY.map((a) => (
@@ -216,7 +220,7 @@ export function RxBuilder({
                   className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-700 hover:bg-slate-200"
                   onClick={() => {
                     setAdvice((x) => (x ? x + "\n" : "") + a.en);
-                    setAdviceHi((x) => (x ? x + "\n" : "") + a.hi);
+                    if (bilingual) setAdviceHi((x) => (x ? x + "\n" : "") + a.hi);
                   }}
                 >
                   + {a.en.slice(0, 36)}

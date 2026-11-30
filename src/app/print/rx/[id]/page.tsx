@@ -34,9 +34,10 @@ export default async function PrintRx(props: PageProps<"/print/rx/[id]">) {
   const freq = (c: string) => FREQUENCIES.find((f) => f.code === c);
   const tim = (c: string) => TIMINGS.find((t) => t.code === c);
   const vitals = c?.examination?.vitals;
+  const hi = settings.rx.bilingual;
 
   return (
-    <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0" data-no-translate>
+    <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0">
       <style>{`@page { size: ${paper}; margin: 10mm; } @media print { .sheet { box-shadow: none !important; width: auto !important; min-height: auto !important; } }`}</style>
       <div className="no-print mx-auto mb-4 flex max-w-3xl flex-wrap items-center gap-2 px-4">
         <PrintButton label="Print prescription" />
@@ -56,7 +57,7 @@ export default async function PrintRx(props: PageProps<"/print/rx/[id]">) {
             </div>
             <div className="text-right">
               <p className="text-base font-bold" style={{ color: clinic.primaryColor }}>{clinic.name}</p>
-              <p className="text-xs">{clinic.nameHi}</p>
+              {hi && <p className="text-xs">{clinic.nameHi}</p>}
               <p className="max-w-[260px] text-[11px]">{clinic.address}, {clinic.city}</p>
               <p className="text-[11px]">Ph: {clinic.phone}{clinic.phoneAlt && `, ${clinic.phoneAlt}`}</p>
               {settings.hours.sessions.length > 0 && <p className="text-[11px]">Timings: {settings.hours.sessions.map((x) => `${x.start}-${x.end}`).join(", ")} (Mon-Sat)</p>}
@@ -88,18 +89,18 @@ export default async function PrintRx(props: PageProps<"/print/rx/[id]">) {
                 <strong>{i + 1}. {it.generic.toUpperCase()}</strong> {it.strength} {it.form ? `(${it.form})` : ""} <span className="text-[11px]">[{it.name}]</span>
               </p>
               <p className="pl-4 text-xs">{[it.frequency, freq(it.frequency)?.en, tim(it.timing)?.en, it.duration, it.instructionsEn].filter(Boolean).join(" · ")}</p>
-              <p className="pl-4 text-xs" lang="hi">{[freq(it.frequency)?.hi, tim(it.timing)?.hi, it.duration, it.instructionsHi].filter(Boolean).join(" · ")}</p>
+              {hi && <p className="pl-4 text-xs" lang="hi">{[freq(it.frequency)?.hi, tim(it.timing)?.hi, it.duration, it.instructionsHi].filter(Boolean).join(" · ")}</p>}
             </li>
           ))}
         </ol>
-        {(rx.advice || rx.adviceHi || c?.advice) && (
+        {(rx.advice || (hi && rx.adviceHi) || c?.advice) && (
           <section className="mt-3 text-xs">
-            <p className="font-semibold">Advice / सलाह:</p>
+            <p className="font-semibold">{hi ? "Advice / सलाह:" : "Advice:"}</p>
             <p className="whitespace-pre-line">{rx.advice || c?.advice}</p>
-            {rx.adviceHi && <p className="whitespace-pre-line" lang="hi">{rx.adviceHi}</p>}
+            {hi && rx.adviceHi && <p className="whitespace-pre-line" lang="hi">{rx.adviceHi}</p>}
           </section>
         )}
-        {c?.followUpDate && <p className="mt-3 text-sm font-semibold">Follow-up / दोबारा दिखाएँ: {fmtDate(c.followUpDate)}</p>}
+        {c?.followUpDate && <p className="mt-3 text-sm font-semibold">{hi ? "Follow-up / दोबारा दिखाएँ" : "Follow-up"}: {fmtDate(c.followUpDate)}</p>}
         <div className="mt-10 flex justify-end">
           <div className="text-center text-xs">
             <div className="mb-1 h-8 w-40 border-b border-black" />
@@ -110,7 +111,7 @@ export default async function PrintRx(props: PageProps<"/print/rx/[id]">) {
         </div>
         <footer className="mt-6 border-t border-slate-300 pt-1 text-[10px] text-slate-700">
           <p>{settings.rx.footer}</p>
-          <p lang="hi">{settings.rx.footerHi}</p>
+          {hi && <p lang="hi">{settings.rx.footerHi}</p>}
         </footer>
       </div>
     </div>

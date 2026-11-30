@@ -1,4 +1,3 @@
-import { eq } from "drizzle-orm";
 import type { DB } from "@/db";
 import { settings } from "@/db/schema";
 
@@ -26,6 +25,8 @@ export type Numbering = { uhid: string; invoice: string; receipt: string; rx: st
 
 export type RxHeader = {
   paper: "A4" | "A5";
+  /** Print Hindi dosing/advice lines on Rx and consent forms (optional clinical feature). */
+  bilingual: boolean;
   showLetterhead: boolean;
   footer: string;
   footerHi: string;
@@ -91,6 +92,7 @@ export const DEFAULT_SETTINGS = {
   } as Numbering,
   rx: {
     paper: "A5",
+    bilingual: false,
     showLetterhead: true,
     footer: "Medicines are prescribed by generic name. Follow up as advised; contact the clinic if symptoms worsen.",
     footerHi: "बताई गई तारीख़ पर दोबारा दिखाएँ। दवा डॉक्टर की सलाह के बिना बंद न करें।",
@@ -139,22 +141,28 @@ export const DEFAULT_SETTINGS = {
 export type SettingsShape = typeof DEFAULT_SETTINGS;
 export type SettingKey = keyof SettingsShape;
 
-export async function getSetting<K extends SettingKey>(db: DB, key: K): Promise<SettingsShape[K]> {
-  const row = await db.query.settings.findFirst({ where: eq(settings.key, key) });
-  const def = DEFAULT_SETTINGS[key];
-  if (!row) return def;
-  if (Array.isArray(def) || typeof def !== "object") return row.value as SettingsShape[K];
-  return { ...def, ...(row.value as object) } as SettingsShape[K];
+/** Settings change rarely; cache per instance for a minute (invalidated on save here). */
+const SETTINGS_TTL_MS = 60_000;
+let cached: { value: SettingsShape; until: number } | null = null;
+
+export function invalidateSettingsCache() {
+  cached = null;
 }
 
 export async function getAllSettings(db: DB): Promise<SettingsShape> {
+  if (cached && cached.until > Date.now()) return cached.value;
   const rows = await db.select().from(settings);
   const out = structuredClone(DEFAULT_SETTINGS) as Record<string, unknown>;
   for (const r of rows) {
     const def = (DEFAULT_SETTINGS as Record<string, unknown>)[r.key];
     out[r.key] = def && typeof def === "object" && !Array.isArray(def) ? { ...(def as object), ...(r.value as object) } : r.value;
   }
-  return out as SettingsShape;
+  cached = { value: out as SettingsShape, until: Date.now() + SETTINGS_TTL_MS };
+  return cached.value;
+}
+
+export async function getSetting<K extends SettingKey>(db: DB, key: K): Promise<SettingsShape[K]> {
+  return (await getAllSettings(db))[key];
 }
 
 export async function putSetting<K extends SettingKey>(db: DB, key: K, value: SettingsShape[K]) {
@@ -162,4 +170,5 @@ export async function putSetting<K extends SettingKey>(db: DB, key: K, value: Se
     .insert(settings)
     .values({ key, value, updatedAt: new Date() })
     .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: new Date() } });
+  invalidateSettingsCache();
 }

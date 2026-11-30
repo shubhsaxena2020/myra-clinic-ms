@@ -2,6 +2,7 @@ import { drizzle as drizzlePg, type PostgresJsDatabase } from "drizzle-orm/postg
 import postgres from "postgres";
 import { sql } from "drizzle-orm";
 import * as schema from "./schema";
+import { appDbUrl } from "./url";
 
 export type DB = PostgresJsDatabase<typeof schema>;
 
@@ -10,10 +11,19 @@ export type DB = PostgresJsDatabase<typeof schema>;
  * Postgres that migrates and seeds itself with clearly-labelled DEMO data on cold start.
  * Data is per server instance and resets on redeploy/cold start.
  */
-const g = globalThis as unknown as { __mcmsDb?: Promise<DB>; __mcmsMode?: "postgres" | "demo" | "demo-fallback" };
+type Pg = ReturnType<typeof postgres>;
+const g = globalThis as unknown as {
+  __mcmsDb?: Promise<DB>;
+  __mcmsMode?: "postgres" | "demo" | "demo-fallback";
+  __mcmsPg?: { client: Pg; lastUsed: number };
+};
 
-export const isDemoMode = () => (g.__mcmsMode ? g.__mcmsMode !== "postgres" : !process.env.DATABASE_URL);
-export const dbMode = () => g.__mcmsMode ?? (process.env.DATABASE_URL ? "postgres" : "demo");
+/** After this much idleness, verify the pooled connection before trusting it. */
+const IDLE_CHECK_MS = 4_000;
+const PING_TIMEOUT_MS = 1_500;
+
+export const isDemoMode = () => (g.__mcmsMode ? g.__mcmsMode !== "postgres" : !appDbUrl());
+export const dbMode = () => g.__mcmsMode ?? (appDbUrl() ? "postgres" : "demo");
 
 async function createPglite(): Promise<DB> {
   const { PGlite } = await import("@electric-sql/pglite");
@@ -30,12 +40,13 @@ async function createPglite(): Promise<DB> {
 }
 
 async function create(): Promise<DB> {
-  const url = process.env.DATABASE_URL;
+  const url = appDbUrl();
   if (url) {
-    const client = postgres(url, { max: Number(process.env.DB_POOL_MAX ?? 3), prepare: false, idle_timeout: 10, connect_timeout: 10 });
+    const client = postgres(url, { max: Number(process.env.DB_POOL_MAX ?? 5), prepare: false, idle_timeout: 60, max_lifetime: 600, connect_timeout: 8 });
     try {
       await client`select 1`;
       g.__mcmsMode = "postgres";
+      g.__mcmsPg = { client, lastUsed: Date.now() };
       return drizzlePg(client, { schema });
     } catch (e) {
       // Keep the app usable (clearly labelled) if the database is unreachable or was deleted.
@@ -49,7 +60,7 @@ async function create(): Promise<DB> {
   return createPglite();
 }
 
-export function getDb(): Promise<DB> {
+function connect(): Promise<DB> {
   if (!g.__mcmsDb) {
     g.__mcmsDb = create().catch((e) => {
       g.__mcmsDb = undefined;
@@ -57,6 +68,40 @@ export function getDb(): Promise<DB> {
     });
   }
   return g.__mcmsDb;
+}
+
+async function ping(client: Pg): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const q = client`select 1`.then(() => true);
+  q.catch(() => {});
+  try {
+    return await Promise.race([q, new Promise<boolean>((r) => (timer = setTimeout(() => r(false), PING_TIMEOUT_MS)))]);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Serverless instances are frozen between requests; a pooled socket can silently die while
+ * frozen and the next query then hangs until a TCP timeout (we measured ~11 s navigations).
+ * So after a few idle seconds we ping with a short timeout and rebuild the pool if needed.
+ */
+export async function getDb(): Promise<DB> {
+  const db = await connect();
+  const pg = g.__mcmsPg;
+  if (pg) {
+    if (Date.now() - pg.lastUsed > IDLE_CHECK_MS && !(await ping(pg.client))) {
+      console.warn("db: stale pool after idle, reconnecting");
+      pg.client.end({ timeout: 0 }).catch(() => {});
+      g.__mcmsPg = undefined;
+      g.__mcmsDb = undefined;
+      return connect();
+    }
+    pg.lastUsed = Date.now();
+  }
+  return db;
 }
 
 /** For tests: a fresh isolated in-memory database. */

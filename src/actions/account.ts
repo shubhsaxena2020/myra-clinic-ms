@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
-import { getUser } from "@/lib/auth";
+import { getUser, invalidateSessionCache } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { getSetting } from "@/lib/settings";
 import { newTotpSecret, verifyTotp } from "@/lib/totp";
@@ -28,6 +28,7 @@ export async function confirmTotpAction(_: ActionState, fd: FormData): Promise<A
   if (!row?.totpSecret) return { error: "Start the setup first." };
   if (!verifyTotp(row.totpSecret, String(fd.get("code") ?? ""))) return { error: "That code is not valid. Make sure the phone clock is set automatically and try again." };
   await db.update(users).set({ totpEnabled: true }).where(eq(users.id, u.id));
+  invalidateSessionCache({ userId: u.id });
   await audit(db, { userId: u.id, userName: u.name, action: "auth.2fa_enabled", entity: "user", entityId: u.id });
   revalidatePath("/account");
   return { ok: true, message: "Two-step verification is on." };
@@ -42,6 +43,7 @@ export async function disableTotpAction(_: ActionState, fd: FormData): Promise<A
   const row = await db.query.users.findFirst({ where: eq(users.id, u.id) });
   if (!row?.totpSecret || !verifyTotp(row.totpSecret, String(fd.get("code") ?? ""))) return { error: "Enter a valid current code to turn it off." };
   await db.update(users).set({ totpEnabled: false, totpSecret: null }).where(eq(users.id, u.id));
+  invalidateSessionCache({ userId: u.id });
   await audit(db, { userId: u.id, userName: u.name, action: "auth.2fa_disabled", entity: "user", entityId: u.id });
   revalidatePath("/account");
   return { ok: true, message: "Two-step verification is off." };

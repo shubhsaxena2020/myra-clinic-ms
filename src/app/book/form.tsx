@@ -33,30 +33,30 @@ export function BookingForm({ min, max, renderedAt, phone }: { min: string; max:
           <input name="company" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
-      <Field label="Full name / पूरा नाम">
+      <Field label="Full name">
         <Input name="name" required minLength={2} maxLength={80} autoComplete="name" />
       </Field>
-      <Field label="Mobile / मोबाइल">
+      <Field label="Mobile number">
         <Input name="phone" required inputMode="tel" maxLength={14} autoComplete="tel" />
       </Field>
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Preferred date / तारीख">
+        <Field label="Preferred date">
           <Input name="preferredDate" type="date" min={min} max={max} />
         </Field>
-        <Field label="Session / समय">
+        <Field label="Session">
           <Select name="preferredSession" defaultValue="">
             <option value="">Any</option>
-            <option value="Morning">Morning / सुबह</option>
-            <option value="Evening">Evening / शाम</option>
+            <option value="Morning">Morning</option>
+            <option value="Evening">Evening</option>
           </Select>
         </Field>
       </div>
-      <Field label="Problem (optional) / समस्या">
+      <Field label="Problem (optional)">
         <Textarea name="reason" maxLength={300} />
       </Field>
       {state && <Alert tone={state.tone}>{state.text}</Alert>}
       <Button type="submit" className="w-full" size="lg" disabled={busy} data-testid="book-request">
-        {busy ? "Sending…" : "Request appointment / अनुरोध भेजें"}
+        {busy ? "Sending…" : "Request appointment"}
       </Button>
     </form>
   );

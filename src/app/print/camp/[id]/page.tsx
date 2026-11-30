@@ -22,7 +22,7 @@ export default async function CampSheet(props: PageProps<"/print/camp/[id]">) {
   const rows = await db.select({ x: s.campScreenings, p: s.patients }).from(s.campScreenings).innerJoin(s.patients, eq(s.patients.id, s.campScreenings.patientId)).where(eq(s.campScreenings.campId, id));
   const blanks = Math.max(8, 20 - rows.length);
   return (
-    <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0" data-no-translate>
+    <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0">
       <style>{`@page { size: A4 landscape; margin: 10mm; }`}</style>
       <div className="no-print mx-auto mb-4 max-w-5xl px-4"><PrintButton label="Print sheet" /></div>
       <div className="mx-auto w-[297mm] bg-white p-8 text-[11px] text-black shadow print:shadow-none">

@@ -12,7 +12,7 @@ import { and, isNull, ne } from "drizzle-orm";
 import { getSetting } from "@/lib/settings";
 import { verifyTotp } from "@/lib/totp";
 import { audit } from "@/lib/audit";
-import { clearPending2fa, clearSessionCookie, clientIp, createSessionCookie, getUser, readPending2fa, setPending2fa } from "@/lib/auth";
+import { clearPending2fa, clearSessionCookie, clientIp, createSessionCookie, getUser, invalidateSessionCache, readPending2fa, setPending2fa } from "@/lib/auth";
 import { hit, isLimited, resetRateLimit } from "@/lib/rate-limit";
 import type { ActionState } from "@/lib/action";
 
@@ -98,6 +98,7 @@ export async function logoutAction() {
   if (u) {
     const db = await getDb();
     await db.update(userSessions).set({ revokedAt: new Date() }).where(eq(userSessions.id, u.sessionId));
+    invalidateSessionCache({ sid: u.sessionId });
     await audit(db, { userId: u.id, userName: u.name, action: "auth.logout", entity: "user", entityId: u.id });
   }
   await clearSessionCookie();
@@ -111,6 +112,7 @@ export async function revokeSessionsAction(_: ActionState, fd: FormData): Promis
   const db = await getDb();
   const scope = String(fd.get("scope") ?? "");
   const now = new Date();
+  invalidateSessionCache({ userId: u.id });
   if (scope === "all") {
     await db.update(userSessions).set({ revokedAt: now }).where(and(eq(userSessions.userId, u.id), isNull(userSessions.revokedAt)));
     await audit(db, { userId: u.id, userName: u.name, action: "auth.signout_all", entity: "user", entityId: u.id });

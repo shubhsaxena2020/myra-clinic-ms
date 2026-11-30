@@ -106,6 +106,7 @@ export default async function ConsultPage(props: PageProps<"/consult/[id]">) {
         diagnoses={c.diagnoses}
         existing={rxs.map((r) => ({ id: r.id, rxNo: r.rxNo, items: r.items.map((i) => i.generic.toUpperCase()).join(", "), at: istDate(r.createdAt) }))}
         aiEnabled={aiOn && settings.ai.rxDraft}
+        bilingual={settings.rx.bilingual}
       />
       {can(user.role, "investigations.manage") && (
         <div className="grid gap-4 md:grid-cols-2">

@@ -91,24 +91,46 @@ export async function clearSessionCookie() {
 }
 
 /** Current user (validated against the DB on every request: active + session version). */
+/**
+ * Per-instance cache of validated sessions (sid -> user) so most requests need no DB round
+ * trip for auth. Logout/revocation on this instance invalidates immediately; other instances
+ * pick up revocations, deactivations and password changes within SESSION_CACHE_MS.
+ */
+const SESSION_CACHE_MS = 30_000;
+const sessionCache = new Map<string, { user: SessionUser; v: number; until: number }>();
+
+export function invalidateSessionCache(filter?: { sid?: string; userId?: string }) {
+  if (!filter) return sessionCache.clear();
+  for (const [k, e] of sessionCache) if (k === filter.sid || e.user.id === filter.userId) sessionCache.delete(k);
+}
+
 export const getUser = cache(async (): Promise<SessionUser | null> => {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
-    if (!payload.sub) return null;
-    const db = await getDb();
-    const u = await db.query.users.findFirst({ where: eq(users.id, payload.sub) });
-    if (!u || !u.active || u.sessionVersion !== payload.v) return null;
     const sid = typeof payload.sid === "string" ? payload.sid : "";
-    if (!sid) return null;
-    const sess = await db.query.userSessions.findFirst({ where: and(eq(userSessions.id, sid), eq(userSessions.userId, u.id), isNull(userSessions.revokedAt)) });
-    if (!sess) return null;
-    if (Date.now() - sess.lastSeenAt.getTime() > 5 * 60_000) {
-      await db.update(userSessions).set({ lastSeenAt: new Date() }).where(eq(userSessions.id, sid));
+    if (!payload.sub || !sid) return null;
+    const hit = sessionCache.get(sid);
+    if (hit && hit.until > Date.now() && hit.user.id === payload.sub && hit.v === payload.v) return hit.user;
+    const db = await getDb();
+    const [row] = await db
+      .select({ u: users, lastSeenAt: userSessions.lastSeenAt })
+      .from(userSessions)
+      .innerJoin(users, eq(users.id, userSessions.userId))
+      .where(and(eq(userSessions.id, sid), eq(userSessions.userId, payload.sub), isNull(userSessions.revokedAt)))
+      .limit(1);
+    const u = row?.u;
+    if (!u || !u.active || u.sessionVersion !== payload.v) {
+      sessionCache.delete(sid);
+      return null;
     }
-    return {
+    if (Date.now() - row.lastSeenAt.getTime() > 5 * 60_000) {
+      // Fire-and-forget: the "last active" stamp must not slow the request down.
+      db.update(userSessions).set({ lastSeenAt: new Date() }).where(eq(userSessions.id, sid)).catch(() => {});
+    }
+    const user: SessionUser = {
       id: u.id,
       name: u.name,
       email: u.email,
@@ -120,6 +142,9 @@ export const getUser = cache(async (): Promise<SessionUser | null> => {
       totpEnabled: u.totpEnabled,
       sessionId: sid,
     };
+    if (sessionCache.size > 2000) sessionCache.clear();
+    sessionCache.set(sid, { user, v: u.sessionVersion, until: Date.now() + SESSION_CACHE_MS });
+    return user;
   } catch {
     return null;
   }

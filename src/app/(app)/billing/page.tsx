@@ -17,15 +17,17 @@ export default async function BillingPage(props: PageProps<"/billing">) {
   const view = sp.view === "dues" ? "dues" : "recent";
   const db = await getDb();
   const today = todayIST();
-  const totals = await dayTotals(db, today, user.branchId);
-  const rows = await db
+  const [totals, rows, [{ dues }]] = await Promise.all([
+    dayTotals(db, today, user.branchId),
+    db
     .select({ i: s.invoices, name: s.patients.name, uhid: s.patients.uhid })
     .from(s.invoices)
     .innerJoin(s.patients, eq(s.patients.id, s.invoices.patientId))
     .where(view === "dues" ? and(sql`${s.invoices.status} IN ('unpaid','partial')`, sql`${s.invoices.total} > 0`) : sql`true`)
     .orderBy(desc(s.invoices.createdAt))
-    .limit(100);
-  const [{ dues }] = await db.select({ dues: sql<number>`coalesce(sum(${s.invoices.total} - (${s.invoices.paid} - ${s.invoices.refunded})),0)::float` }).from(s.invoices).where(sql`${s.invoices.status} IN ('unpaid','partial')`);
+    .limit(100),
+    db.select({ dues: sql<number>`coalesce(sum(${s.invoices.total} - (${s.invoices.paid} - ${s.invoices.refunded})),0)::float` }).from(s.invoices).where(sql`${s.invoices.status} IN ('unpaid','partial')`),
+  ]);
   return (
     <div>
       <PageHeader

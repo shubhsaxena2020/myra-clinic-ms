@@ -2,39 +2,37 @@ import { requirePage } from "@/lib/auth";
 import { can, ROLE_LABEL, type Permission } from "@/lib/permissions";
 import { getDb, isDemoMode } from "@/db";
 import { getSetting } from "@/lib/settings";
-import { getLang, t, type DictKey } from "@/lib/i18n";
 import { SideNav, type NavItem } from "@/components/nav";
 import { logoutAction } from "@/actions/session";
 import { initials } from "@/lib/format";
 import { fmtDate, todayIST } from "@/lib/time";
 
-const NAV: { href: string; key: DictKey; icon: NavItem["icon"]; perm: Permission; group: string }[] = [
-  { href: "/dashboard", key: "dashboard", icon: "dashboard", perm: "dashboard.view", group: "Daily" },
-  { href: "/reception", key: "reception", icon: "reception", perm: "appointments.manage", group: "Daily" },
-  { href: "/queue", key: "queue", icon: "queue", perm: "queue.consult", group: "Daily" },
-  { href: "/appointments", key: "appointments", icon: "appointments", perm: "appointments.view", group: "Daily" },
-  { href: "/bookings", key: "bookings", icon: "bookings", perm: "appointments.manage", group: "Daily" },
-  { href: "/patients", key: "patients", icon: "patients", perm: "patients.view", group: "Daily" },
-  { href: "/billing", key: "billing", icon: "billing", perm: "billing.view", group: "Daily" },
-  { href: "/casts", key: "casts", icon: "casts", perm: "clinical.view", group: "Clinical" },
-  { href: "/surgeries", key: "surgeries", icon: "surgeries", perm: "clinical.view", group: "Clinical" },
-  { href: "/physio", key: "physio", icon: "physio", perm: "clinical.view", group: "Clinical" },
-  { href: "/investigations", key: "investigations", icon: "investigations", perm: "clinical.view", group: "Clinical" },
-  { href: "/inventory", key: "inventory", icon: "inventory", perm: "inventory.view", group: "Operations" },
-  { href: "/messages", key: "messages", icon: "messages", perm: "ai.messages", group: "Operations" },
-  { href: "/camps", key: "camps", icon: "camps", perm: "patients.edit", group: "Operations" },
-  { href: "/reports", key: "reports", icon: "reports", perm: "reports.view", group: "Operations" },
-  { href: "/ai", key: "ai", icon: "ai", perm: "ai.analytics", group: "Operations" },
-  { href: "/settings", key: "settings", icon: "settings", perm: "settings.manage", group: "Admin" },
-  { href: "/audit", key: "audit", icon: "audit", perm: "audit.view", group: "Admin" },
+const NAV: { href: string; label: string; icon: NavItem["icon"]; perm: Permission; group: string }[] = [
+  { href: "/dashboard", label: "Dashboard", icon: "dashboard", perm: "dashboard.view", group: "Daily" },
+  { href: "/reception", label: "Reception desk", icon: "reception", perm: "appointments.manage", group: "Daily" },
+  { href: "/queue", label: "My queue", icon: "queue", perm: "queue.consult", group: "Daily" },
+  { href: "/appointments", label: "Appointments", icon: "appointments", perm: "appointments.view", group: "Daily" },
+  { href: "/bookings", label: "Booking requests", icon: "bookings", perm: "appointments.manage", group: "Daily" },
+  { href: "/patients", label: "Patients", icon: "patients", perm: "patients.view", group: "Daily" },
+  { href: "/billing", label: "Billing", icon: "billing", perm: "billing.view", group: "Daily" },
+  { href: "/casts", label: "Plaster / casts", icon: "casts", perm: "clinical.view", group: "Clinical" },
+  { href: "/surgeries", label: "Surgery / OT", icon: "surgeries", perm: "clinical.view", group: "Clinical" },
+  { href: "/physio", label: "Physiotherapy", icon: "physio", perm: "clinical.view", group: "Clinical" },
+  { href: "/investigations", label: "Investigations", icon: "investigations", perm: "clinical.view", group: "Clinical" },
+  { href: "/inventory", label: "Inventory", icon: "inventory", perm: "inventory.view", group: "Operations" },
+  { href: "/messages", label: "WhatsApp messages", icon: "messages", perm: "ai.messages", group: "Operations" },
+  { href: "/camps", label: "Health camps", icon: "camps", perm: "patients.edit", group: "Operations" },
+  { href: "/reports", label: "Reports", icon: "reports", perm: "reports.view", group: "Operations" },
+  { href: "/ai", label: "AI assistant", icon: "ai", perm: "ai.analytics", group: "Operations" },
+  { href: "/settings", label: "Settings", icon: "settings", perm: "settings.manage", group: "Admin" },
+  { href: "/audit", label: "Audit log", icon: "audit", perm: "audit.view", group: "Admin" },
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePage();
   const db = await getDb();
   const clinic = await getSetting(db, "clinic");
-  const lang = await getLang();
-  const items: NavItem[] = NAV.filter((n) => can(user.role, n.perm)).map((n) => ({ href: n.href, label: t(lang, n.key), icon: n.icon, group: n.group }));
+  const items: NavItem[] = NAV.filter((n) => can(user.role, n.perm)).map((n) => ({ href: n.href, label: n.label, icon: n.icon, group: n.group }));
   return (
     <div style={{ ["--brand" as string]: clinic.primaryColor, ["--accent" as string]: clinic.accentColor }}>
       <SideNav items={items} clinicName={clinic.name} />
@@ -52,14 +50,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         )}
         <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-4 pl-16 backdrop-blur lg:pl-6">
           <p className="hidden text-sm text-slate-500 sm:block">
-            {t(lang, "today")}: <span className="font-medium text-slate-800">{fmtDate(todayIST())}</span> <span className="text-xs">(IST)</span>
+            Today: <span className="font-medium text-slate-800">{fmtDate(todayIST())}</span> <span className="text-xs">(IST)</span>
           </p>
           <div className="flex items-center gap-2">
-            <div>
-          <a href={`/api/lang?l=${lang === "hi" ? "en" : "hi"}`} className="rounded-md border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50" aria-label="Switch language" role="button">
-            {lang === "hi" ? "English" : "हिन्दी"}
-          </a>
-        </div>
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-100 text-xs font-semibold text-teal-800" aria-hidden>
                 {initials(user.name)}
@@ -71,7 +64,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </div>
             <a href="/account" className="rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100">Account</a>
             <form action={logoutAction}>
-              <button className="rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100">{t(lang, "signOut")}</button>
+              <button className="rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100">Sign out</button>
             </form>
           </div>
         </header>

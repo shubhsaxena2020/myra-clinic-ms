@@ -27,7 +27,7 @@ export default async function DaySummary(props: PageProps<"/print/day-summary">)
   const sum = (k: "total" | "discount" | "taxTotal") => billed.reduce((a, b) => a + b.i[k], 0);
   const dues = billed.reduce((a, b) => a + Math.max(0, b.i.total - (b.i.paid - b.i.refunded)), 0);
   return (
-    <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0" data-no-translate>
+    <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0">
       <style>{`@page { size: A4; margin: 12mm; }`}</style>
       <div className="no-print mx-auto mb-4 flex max-w-3xl flex-wrap items-center gap-2 px-4">
         <PrintButton label="Print / save as PDF" />

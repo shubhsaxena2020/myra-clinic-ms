@@ -22,7 +22,7 @@ export default async function ConsentPrint(props: PageProps<"/print/consent">) {
   const t = templates.find((x) => x.id === sp.t) ?? templates[0];
   const st = await getAllSettings(db);
   return (
-    <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0" data-no-translate>
+    <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0">
       <style>{`@page { size: A4; margin: 15mm; }`}</style>
       <div className="no-print mx-auto mb-4 flex max-w-3xl flex-wrap gap-2 px-4">
         <PrintButton label="Print consent" />
@@ -37,10 +37,14 @@ export default async function ConsentPrint(props: PageProps<"/print/consent">) {
           <h1 className="mt-4 text-center text-base font-bold uppercase">{t.title}</h1>
           <p className="text-center text-[11px]">Template version {t.version}</p>
           <p className="mt-4">Patient: <strong>{p.name}</strong> · {ageSex(p)} · UHID {p.uhid} · Date {fmtDate(todayIST())}</p>
-          <div className="mt-4 grid grid-cols-2 gap-6">
-            <div><p className="font-semibold">English</p><p className="mt-1 leading-relaxed">{t.bodyEn}</p></div>
-            <div lang="hi"><p className="font-semibold">हिन्दी</p><p className="mt-1 leading-relaxed">{t.bodyHi}</p></div>
-          </div>
+          {st.rx.bilingual && t.bodyHi ? (
+            <div className="mt-4 grid grid-cols-2 gap-6">
+              <div><p className="font-semibold">English</p><p className="mt-1 leading-relaxed">{t.bodyEn}</p></div>
+              <div lang="hi"><p className="font-semibold">हिन्दी</p><p className="mt-1 leading-relaxed">{t.bodyHi}</p></div>
+            </div>
+          ) : (
+            <p className="mt-4 leading-relaxed">{t.bodyEn}</p>
+          )}
           <div className="mt-12 grid grid-cols-3 gap-6 text-xs">
             {["Patient / guardian signature (relation)", "Witness", "Doctor signature & Reg. No."].map((l) => (
               <div key={l}><div className="mb-1 h-10 border-b border-black" />{l}</div>

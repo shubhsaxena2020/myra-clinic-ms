@@ -7,43 +7,45 @@ import { r2 } from "@/lib/format";
 /** Aggregated, non-identifying clinic statistics (no names, phones or notes). */
 export async function clinicStats(db: DB, from: string, to: string) {
   const inRange = and(gte(s.appointments.date, from), lte(s.appointments.date, to));
-  const byStatus = await db.select({ status: s.appointments.status, n: sql<number>`count(*)::int` }).from(s.appointments).where(inRange).groupBy(s.appointments.status);
-  const byDoctor = await db
+  const [byStatus, byDoctor, byType, daily, wait, revenue, serviceRev, discounts, dx] = await Promise.all([
+    db.select({ status: s.appointments.status, n: sql<number>`count(*)::int` }).from(s.appointments).where(inRange).groupBy(s.appointments.status),
+    db
     .select({ doctor: s.users.name, n: sql<number>`count(*)::int`, seen: sql<number>`sum(case when ${s.appointments.status}='done' then 1 else 0 end)::int` })
     .from(s.appointments)
     .leftJoin(s.users, eq(s.users.id, s.appointments.doctorId))
     .where(inRange)
-    .groupBy(s.users.name);
-  const byType = await db.select({ type: s.appointments.visitType, n: sql<number>`count(*)::int` }).from(s.appointments).where(and(inRange, eq(s.appointments.status, "done"))).groupBy(s.appointments.visitType);
-  const daily = await db
+    .groupBy(s.users.name),
+    db.select({ type: s.appointments.visitType, n: sql<number>`count(*)::int` }).from(s.appointments).where(and(inRange, eq(s.appointments.status, "done"))).groupBy(s.appointments.visitType),
+    db
     .select({ date: s.appointments.date, n: sql<number>`sum(case when ${s.appointments.status}='done' then 1 else 0 end)::int` })
     .from(s.appointments)
     .where(inRange)
     .groupBy(s.appointments.date)
-    .orderBy(s.appointments.date);
-  const wait = await db
+    .orderBy(s.appointments.date),
+    db
     .select({ avg: sql<number>`avg(extract(epoch from (${s.appointments.consultStartedAt} - ${s.appointments.checkedInAt})) / 60)::float` })
     .from(s.appointments)
-    .where(and(inRange, sql`${s.appointments.consultStartedAt} is not null and ${s.appointments.checkedInAt} is not null`));
-  const revenue = await db
+    .where(and(inRange, sql`${s.appointments.consultStartedAt} is not null and ${s.appointments.checkedInAt} is not null`)),
+    db
     .select({ date: s.payments.date, mode: s.payments.mode, kind: s.payments.kind, total: sql<number>`sum(${s.payments.amount})::float` })
     .from(s.payments)
     .where(and(gte(s.payments.date, from), lte(s.payments.date, to)))
-    .groupBy(s.payments.date, s.payments.mode, s.payments.kind);
-  const serviceRev = await db
+    .groupBy(s.payments.date, s.payments.mode, s.payments.kind),
+    db
     .select({ service: s.invoiceItems.description, n: sql<number>`sum(${s.invoiceItems.qty})::int`, total: sql<number>`sum(${s.invoiceItems.amount})::float` })
     .from(s.invoiceItems)
     .innerJoin(s.invoices, eq(s.invoices.id, s.invoiceItems.invoiceId))
     .where(and(gte(s.invoices.date, from), lte(s.invoices.date, to), sql`${s.invoices.status} <> 'cancelled'`))
-    .groupBy(s.invoiceItems.description);
-  const discounts = await db
+    .groupBy(s.invoiceItems.description),
+    db
     .select({ total: sql<number>`coalesce(sum(${s.invoices.discount}),0)::float`, n: sql<number>`sum(case when ${s.invoices.discount} > 0 then 1 else 0 end)::int` })
     .from(s.invoices)
-    .where(and(gte(s.invoices.date, from), lte(s.invoices.date, to)));
-  const dx = await db
+    .where(and(gte(s.invoices.date, from), lte(s.invoices.date, to))),
+    db
     .select({ diagnoses: s.consultations.diagnoses })
     .from(s.consultations)
-    .where(and(sql`(${s.consultations.createdAt} at time zone 'Asia/Kolkata')::date >= ${from}`, sql`(${s.consultations.createdAt} at time zone 'Asia/Kolkata')::date <= ${to}`));
+    .where(and(sql`(${s.consultations.createdAt} at time zone 'Asia/Kolkata')::date >= ${from}`, sql`(${s.consultations.createdAt} at time zone 'Asia/Kolkata')::date <= ${to}`)),
+  ]);
   const dxCount = new Map<string, number>();
   for (const r of dx) for (const d of r.diagnoses) dxCount.set(`${d.code} ${d.name}`, (dxCount.get(`${d.code} ${d.name}`) ?? 0) + 1);
   const referral = await db.select({ source: s.patients.referredBy, n: sql<number>`count(*)::int` }).from(s.patients).groupBy(s.patients.referredBy);

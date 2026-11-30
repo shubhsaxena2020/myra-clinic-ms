@@ -6,7 +6,7 @@ import { z } from "zod";
 import { eq, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import * as s from "@/db/schema";
-import { requirePerm, clientIp } from "@/lib/auth";
+import { requirePerm, clientIp, invalidateSessionCache } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { formObject, toActionError, UserError, type ActionState } from "@/lib/action";
 import { getSetting, putSetting, DEFAULT_SETTINGS } from "@/lib/settings";
@@ -81,7 +81,9 @@ export async function saveRxHeaderAction(_: ActionState, fd: FormData): Promise<
   try {
     const user = await requirePerm("settings.manage");
     const o = formObject(fd);
-    const v = z.object({ paper: z.enum(["A4", "A5"]), showLetterhead: z.boolean(), footer: str(300), footerHi: str(300), marginTopMm: z.coerce.number().int().min(0).max(80) }).parse({ ...o, showLetterhead: o.showLetterhead === "on" });
+    const v = z
+      .object({ paper: z.enum(["A4", "A5"]), bilingual: z.boolean(), showLetterhead: z.boolean(), footer: str(300), footerHi: str(300), marginTopMm: z.coerce.number().int().min(0).max(80) })
+      .parse({ ...o, showLetterhead: o.showLetterhead === "on", bilingual: o.bilingual === "on" });
     await putSetting(await getDb(), "rx", v);
     return done("rx", user);
   } catch (e) {
@@ -246,6 +248,7 @@ export async function saveUserAction(_: ActionState, fd: FormData): Promise<Acti
       if (dup) throw new UserError("A user with this email already exists.");
       await db.insert(s.users).values({ ...vals, passwordHash: await bcrypt.hash(password, 10), branchId: admin.branchId });
     }
+    invalidateSessionCache();
     revalidatePath("/settings");
     return done("users", admin, { email_domain: vals.email.split("@")[1], role: vals.role, active: vals.active, passwordChanged: Boolean(password), unlock, reset2fa });
   } catch (e) {
