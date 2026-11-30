@@ -118,3 +118,14 @@ describe("billing", () => {
     expect(inv2.total).toBe(500);
   });
 });
+
+import { searchPatients } from "@/server/patients";
+describe("patient search ranking", () => {
+  it("exact UHID first; letters in the query do not match phone digits", async () => {
+    const r = await searchPatients(db, "DEMO-0005");
+    expect(r[0].uhid).toBe("DEMO-0005");
+    expect(r.every((p) => p.uhid.includes("0005") || p.name.includes("0005"))).toBe(true);
+    const byPhone = await searchPatients(db, r[0].phone);
+    expect(byPhone[0].phone).toBe(r[0].phone);
+  });
+});

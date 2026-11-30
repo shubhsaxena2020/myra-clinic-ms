@@ -110,16 +110,21 @@ export async function searchPatients(db: DB, q: string, limit = 30) {
   const base = isNull(patients.deletedAt);
   if (!s) return db.select().from(patients).where(base).orderBy(desc(patients.createdAt)).limit(limit);
   const digits = s.replace(/\D/g, "");
-  const like = `%${s.replace(/[%_\\]/g, (c) => "\\" + c)}%`;
+  const numeric = /^[\d\s+()-]+$/.test(s);
+  const escaped = s.replace(/[%_\\]/g, (c) => "\\" + c);
+  const like = `%${escaped}%`;
+  const prefix = `${escaped}%`;
   const conds = [ilike(patients.name, like), ilike(patients.uhid, like)];
-  if (digits.length >= 4) {
+  // Mobile / ABHA digit matching only for numeric queries (so "DEMO-0005" does not match phone numbers).
+  if (numeric && digits.length >= 4) {
     conds.push(sql`${patients.phone} LIKE ${"%" + digits + "%"}`);
     conds.push(sql`replace(${patients.abhaId}, '-', '') LIKE ${"%" + digits + "%"}`);
   }
+  const rank = sql`CASE WHEN lower(${patients.uhid}) = lower(${s}) THEN 0 WHEN ${patients.phone} = ${digits} THEN 0 WHEN ${patients.uhid} ILIKE ${prefix} THEN 1 WHEN ${patients.name} ILIKE ${prefix} THEN 2 ELSE 3 END`;
   return db
     .select()
     .from(patients)
     .where(and(base, or(...conds)))
-    .orderBy(desc(patients.createdAt))
+    .orderBy(rank, desc(patients.createdAt))
     .limit(limit);
 }

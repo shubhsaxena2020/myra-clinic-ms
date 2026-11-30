@@ -14,7 +14,7 @@ function perfBusyDay() {
 
 async function pickPatient(page: Page, scope: ReturnType<Page["locator"]> | Page, query: string) {
   await scope.getByLabel("Search patient").fill(query);
-  await page.getByRole("option").first().click();
+  await page.locator("#patient-hits").getByRole("option").first().click();
 }
 
 test("branding: clinic logo on sign-in, sidebar and favicon", async ({ page }) => {

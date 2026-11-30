@@ -157,14 +157,18 @@ export function Stat({ label, value, sub, tone = "slate", href }: { label: strin
   return href ? <Link prefetch={false} href={href}>{inner}</Link> : inner;
 }
 
-export function Alert({ tone = "info", children, className }: { tone?: "info" | "warn" | "error" | "success"; children: React.ReactNode; className?: string }) {
+export function Alert({ tone = "info", children, className, ...rest }: { tone?: "info" | "warn" | "error" | "success"; children: React.ReactNode; className?: string } & Omit<React.HTMLAttributes<HTMLDivElement>, "children">) {
   const c = {
     info: "border-sky-200 bg-sky-50 text-sky-900",
     warn: "border-amber-200 bg-amber-50 text-amber-900",
     error: "border-red-200 bg-red-50 text-red-900",
     success: "border-emerald-200 bg-emerald-50 text-emerald-900",
   }[tone];
-  return <div role={tone === "error" ? "alert" : "status"} className={cn("rounded-md border px-3 py-2 text-sm", c, className)}>{children}</div>;
+  return (
+    <div role={tone === "error" ? "alert" : "status"} className={cn("rounded-md border px-3 py-2 text-sm", c, className)} {...rest}>
+      {children}
+    </div>
+  );
 }
 
 export const STATUS_META: Record<string, { label: string; color: BadgeColor }> = {
