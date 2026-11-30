@@ -180,3 +180,12 @@ describe("rate limiting", () => {
     expect(rateLimit(k2, 2, 60_000).ok).toBe(false);
   });
 });
+
+import { cleanDbUrl } from "@/db/url";
+describe("database URL cleaning", () => {
+  it("strips provider params, keeps/adds sslmode", () => {
+    expect(cleanDbUrl("postgres://u:p@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?sslmode=require&supa=base-pooler.x")).toBe("postgres://u:p@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?sslmode=require");
+    expect(cleanDbUrl("postgres://u:p@db.example.com:5432/postgres?pgbouncer=true")).toBe("postgres://u:p@db.example.com:5432/postgres?sslmode=require");
+    expect(cleanDbUrl("postgres://u:p@localhost:5432/myra")).toBe("postgres://u:p@localhost:5432/myra");
+  });
+});
