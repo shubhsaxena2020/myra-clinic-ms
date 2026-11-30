@@ -46,7 +46,7 @@ export default async function InvestigationsPage() {
               <li key={x.id} className="px-4 py-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p>
-                    <Badge color={x.status === "ordered" ? "amber" : x.status === "done" ? "blue" : "green"}>{x.status}</Badge> <strong>{x.name}</strong> <span className="text-xs uppercase text-slate-400">{x.category}</span> · <Link prefetch={false} href={`/patients/${p.id}`} className="underline">{p.name}</Link>
+                    <Badge color={x.status === "ordered" ? "amber" : x.status === "done" ? "blue" : "green"}>{x.status}</Badge> <strong>{x.name}</strong> <span className="text-xs uppercase text-slate-500">{x.category}</span> · <Link prefetch={false} href={`/patients/${p.id}`} className="underline">{p.name}</Link>
                   </p>
                   <p className="text-xs text-slate-500">Ordered {fmtDateTime(x.orderedAt)}{x.resultAt ? ` · result ${fmtDateTime(x.resultAt)}` : ""}</p>
                 </div>

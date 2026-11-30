@@ -53,7 +53,7 @@ export default async function CampPage(props: PageProps<"/camps/[id]">) {
                 <tbody>
                   {Array.from({ length: 10 }, (_, i) => (
                     <tr key={i}>
-                      <td className="pr-1 text-xs text-slate-400">{i + 1}</td>
+                      <td className="pr-1 text-xs text-slate-500">{i + 1}</td>
                       <td className="p-0.5"><Input name="name" aria-label={`Row ${i + 1} name`} className="h-8" /></td>
                       <td className="p-0.5"><Input name="phone" inputMode="tel" aria-label={`Row ${i + 1} mobile`} className="h-8 w-32" /></td>
                       <td className="p-0.5"><Input name="ageYears" inputMode="numeric" aria-label={`Row ${i + 1} age`} className="h-8 w-16" /></td>

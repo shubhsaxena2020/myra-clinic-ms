@@ -66,7 +66,7 @@ export default async function CastsPage() {
                     <Td><Link prefetch={false} href={`/patients/${p.id}`} className="font-medium hover:underline">{p.name}</Link> <span className="text-xs text-slate-500">{p.uhid}</span></Td>
                     <Td>{c.site}</Td>
                     <Td>{c.castType}</Td>
-                    <Td>{fmtDate(c.appliedOn)} <span className="text-xs text-slate-400">({daysBetween(c.appliedOn, today)} d)</span></Td>
+                    <Td>{fmtDate(c.appliedOn)} <span className="text-xs text-slate-500">({daysBetween(c.appliedOn, today)} d)</span></Td>
                     <Td>{fmtDate(c.removalDue)}</Td>
                     <Td>
                       {c.status === "removed" ? <Badge color="green">Removed {fmtDate(c.removedOn)}</Badge> : d < 0 ? <Badge color="red">Overdue {-d} d</Badge> : d <= 3 ? <Badge color="amber">Due in {d} d</Badge> : <Badge>On</Badge>}

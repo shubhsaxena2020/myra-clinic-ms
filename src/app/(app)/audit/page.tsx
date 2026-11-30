@@ -46,7 +46,7 @@ export default async function AuditPage(props: PageProps<"/audit">) {
                 <Td className="whitespace-nowrap text-xs">{fmtDateTime(r.at)}</Td>
                 <Td className="text-xs">{r.userName || "—"}</Td>
                 <Td className="font-mono text-xs">{r.action}</Td>
-                <Td className="text-xs">{r.entity} <span className="text-slate-400">{r.entityId.slice(0, 8)}</span></Td>
+                <Td className="text-xs">{r.entity} <span className="text-slate-500">{r.entityId.slice(0, 8)}</span></Td>
                 <Td className="max-w-xs truncate font-mono text-[11px] text-slate-600">{Object.keys(r.details).length ? JSON.stringify(r.details) : ""}</Td>
                 <Td className="text-xs text-slate-500">{r.ip}</Td>
               </tr>

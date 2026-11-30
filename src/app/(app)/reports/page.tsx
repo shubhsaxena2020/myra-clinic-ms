@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requirePage } from "@/lib/auth";
 import { getDb } from "@/db";
+import { timed } from "@/lib/perf";
 import { can } from "@/lib/permissions";
 import { fmtINR } from "@/lib/format";
 import { fmtDate } from "@/lib/time";
@@ -28,7 +29,7 @@ export default async function ReportsPage(props: PageProps<"/reports">) {
   const days = [7, 30, 90, 365].includes(Number(sp.days)) ? Number(sp.days) : 30;
   const range = defaultRange(days);
   const db = await getDb();
-  const st = await clinicStats(db, range.from, range.to);
+  const st = await timed("reports.clinicStats", clinicStats(db, range.from, range.to));
   const money = can(user.role, "billing.view");
   return (
     <div className="space-y-4">

@@ -35,7 +35,7 @@ export default async function InventoryPage() {
               const soon = bs.filter((b) => b.expiry && daysBetween(today, b.expiry) <= 90);
               return (
                 <tr key={it.id}>
-                  <Td><span className="font-medium">{it.name}</span> <span className="text-xs text-slate-400">{it.sku}</span></Td>
+                  <Td><span className="font-medium">{it.name}</span> <span className="text-xs text-slate-500">{it.sku}</span></Td>
                   <Td><Badge color={it.kind === "implant" ? "violet" : it.kind === "drug" ? "blue" : "slate"}>{it.kind}</Badge></Td>
                   <Td className="text-right tabular">{qty} {it.unit}</Td>
                   <Td className="text-xs">{bs.map((b) => `${b.batchNo}: ${b.qty}${b.expiry ? ` (exp ${fmtDate(b.expiry)})` : ""}`).join("; ") || "—"}</Td>

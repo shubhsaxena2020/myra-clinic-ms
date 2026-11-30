@@ -50,7 +50,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         )}
         <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 pl-16 backdrop-blur lg:pl-8">
           <p className="hidden text-sm text-slate-500 sm:block">
-            <span className="font-medium text-slate-900">{fmtDate(todayIST())}</span> <span className="text-xs text-slate-400">IST</span>
+            <span className="font-medium text-slate-900">{fmtDate(todayIST())}</span> <span className="text-xs text-slate-500">IST</span>
           </p>
           <div className="flex items-center gap-1">
             <a href="/account" className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-50" aria-label="My account">

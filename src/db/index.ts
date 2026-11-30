@@ -44,7 +44,9 @@ async function create(): Promise<DB> {
   if (url) {
     const client = postgres(url, { max: Number(process.env.DB_POOL_MAX ?? 5), prepare: false, idle_timeout: 60, max_lifetime: 600, connect_timeout: 8 });
     try {
+      const t = performance.now();
       await client`select 1`;
+      console.log(`perf db.connect ${Math.round(performance.now() - t)}ms`);
       g.__mcmsMode = "postgres";
       g.__mcmsEverConnected = true;
       g.__mcmsPg = { client, lastUsed: Date.now() };
@@ -86,6 +88,7 @@ function connect(): Promise<DB> {
 export async function getDb(): Promise<DB> {
   const pg = g.__mcmsPg;
   if (pg && Date.now() - pg.lastUsed > IDLE_RECYCLE_MS) {
+    console.log(`perf db.recycle idle=${Date.now() - pg.lastUsed}ms`);
     pg.client.end({ timeout: 0 }).catch(() => {});
     g.__mcmsPg = undefined;
     g.__mcmsDb = undefined;

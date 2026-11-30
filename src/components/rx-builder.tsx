@@ -160,7 +160,7 @@ export function RxBuilder({
               )}
             </div>
             {items.length === 0 ? (
-              <p className="text-sm text-slate-400">No medicines added.</p>
+              <p className="text-sm text-slate-500">No medicines added.</p>
             ) : (
               <ol className="space-y-2">
                 {items.map((it, i) => (
@@ -169,7 +169,7 @@ export function RxBuilder({
                       <p className="text-sm">
                         <span className="font-semibold">{i + 1}. {it.generic.toUpperCase()}</span> {it.strength} <span className="text-slate-500">({it.name})</span>
                       </p>
-                      <button type="button" onClick={() => setItems(items.filter((_, j) => j !== i))} aria-label={`Remove ${it.generic}`} className="text-slate-400 hover:text-red-600">
+                      <button type="button" onClick={() => setItems(items.filter((_, j) => j !== i))} aria-label={`Remove ${it.generic}`} className="text-slate-500 hover:text-red-600">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>

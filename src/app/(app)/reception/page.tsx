@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { Phone, MessageCircle, Receipt } from "lucide-react";
 import { requirePage } from "@/lib/auth";
 import { getDb } from "@/db";
+import { timed } from "@/lib/perf";
 import { patients } from "@/db/schema";
 import { getAllSettings } from "@/lib/settings";
 import { fmtDate, istTime, minutesBetween, todayIST } from "@/lib/time";
@@ -30,12 +31,12 @@ export default async function ReceptionPage(props: PageProps<"/reception">) {
   const db = await getDb();
   const walkinId = typeof sp.walkin === "string" && /^[0-9a-f-]{36}$/i.test(sp.walkin) ? sp.walkin : null;
   const reqDoctor = typeof sp.doctor === "string" && /^[0-9a-f-]{36}$/i.test(sp.doctor) ? sp.doctor : undefined;
-  const [doctors, rows, settings, pre] = await Promise.all([
+  const [doctors, rows, settings, pre] = await timed("reception.data", Promise.all([
     listDoctors(db),
     queueFor(db, todayIST(), reqDoctor),
     getAllSettings(db),
     walkinId ? db.query.patients.findFirst({ where: eq(patients.id, walkinId) }) : Promise.resolve(undefined),
-  ]);
+  ]));
   const doctorFilter = reqDoctor && doctors.some((d) => d.id === reqDoctor) ? reqDoctor : undefined;
   const now = new Date();
 
@@ -120,7 +121,7 @@ export default async function ReceptionPage(props: PageProps<"/reception">) {
               {c.title} <Badge>{c.rows.length}</Badge>
             </h2>
             <div className="space-y-2">
-              {c.rows.length === 0 && <p className="rounded-md border border-dashed border-slate-300 p-4 text-center text-xs text-slate-400">No patients</p>}
+              {c.rows.length === 0 && <p className="rounded-md border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500">No patients</p>}
               {c.rows.map(({ a, p, doctorName }) => {
                 const wait = a.status === "checked_in" ? minutesBetween(a.checkedInAt, now) : a.status === "in_consult" ? minutesBetween(a.checkedInAt, a.consultStartedAt) : null;
                 const pr = PRIORITY[a.priority] ?? PRIORITY.normal;
@@ -206,7 +207,7 @@ export default async function ReceptionPage(props: PageProps<"/reception">) {
           </ul>
         </details>
       )}
-      <p className="mt-6 text-xs text-slate-400">Last refreshed {istTime(now)} IST</p>
+      <p className="mt-6 text-xs text-slate-500">Last refreshed {istTime(now)} IST</p>
     </div>
   );
 }

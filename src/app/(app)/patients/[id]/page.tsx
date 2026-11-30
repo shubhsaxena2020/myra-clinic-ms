@@ -353,7 +353,7 @@ export default async function PatientPage(props: PageProps<"/patients/[id]">) {
                   <li key={k} className="flex items-center justify-between gap-2">
                     <span>
                       {label} {active ? <Badge color="green">Given</Badge> : last ? <Badge color="red">Withdrawn</Badge> : <Badge>Not asked</Badge>}
-                      {last && <span className="ml-1 text-xs text-slate-400">{fmtDateTime(last.withdrawnAt ?? last.givenAt)}</span>}
+                      {last && <span className="ml-1 text-xs text-slate-500">{fmtDateTime(last.withdrawnAt ?? last.givenAt)}</span>}
                     </span>
                     {can(user.role, "consent.manage") && (
                       <InlineAction action={consentAction} fields={{ patientId: p.id, purpose: k, op: active ? "withdraw" : "give" }} label={active ? "Withdraw" : "Record consent"} variant="ghost" />

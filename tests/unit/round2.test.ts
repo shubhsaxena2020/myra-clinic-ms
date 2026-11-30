@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { createTestDb, type DB } from "@/db";
 import * as s from "@/db/schema";
 import { DEMO_IDS } from "@/db/seed";
@@ -112,5 +112,18 @@ describe("camp mode", () => {
     expect(tScoreCategory(0)).toBe("Normal");
     expect(uricHigh(6.5, "F")).toBe(true);
     expect(uricHigh(6.5, "M")).toBe(false);
+  });
+});
+
+import { seedPerf, perfBusyDay, PERF_BUSY_DAY_COUNT } from "@/db/seed-perf";
+describe("perf fixture", () => {
+  it("seeds 250 appointments on the busy day and 2,000+ in the month, idempotently", async () => {
+    await seedPerf(db);
+    expect(await seedPerf(db)).toMatch(/already/);
+    const busy = perfBusyDay();
+    const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(s.appointments).where(eq(s.appointments.date, busy));
+    expect(n).toBeGreaterThanOrEqual(PERF_BUSY_DAY_COUNT);
+    const [{ m }] = await db.select({ m: sql<number>`count(*)::int` }).from(s.appointments).where(sql`${s.appointments.reason} like 'PERF fixture%'`);
+    expect(m).toBeGreaterThan(2000);
   });
 });

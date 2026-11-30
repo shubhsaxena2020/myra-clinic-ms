@@ -68,7 +68,7 @@ export default async function SurgeriesPage() {
                       const due = addDays(x.date, st.day);
                       return (
                         <li key={i} className="flex items-center justify-between gap-2">
-                          <span className={st.done ? "text-slate-400 line-through" : ""}>Day {st.day} ({fmtDate(due)}): {st.label}</span>
+                          <span className={st.done ? "text-slate-500 line-through" : ""}>Day {st.day} ({fmtDate(due)}): {st.label}</span>
                           {manage && x.status === "done" && <InlineAction action={surgeryUpdateAction} fields={{ id: x.id, step: String(i) }} label={st.done ? "Undo" : "Done"} variant="ghost" />}
                           {!st.done && x.status === "done" && due < today && <Badge color="red">Overdue</Badge>}
                         </li>

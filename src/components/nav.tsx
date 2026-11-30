@@ -78,7 +78,7 @@ export function SideNav({ items, clinicName }: { items: NavItem[]; clinicName: s
         <nav aria-label="Main" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
           {groups.map((g) => (
             <div key={g}>
-              <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{g}</p>
+              <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{g}</p>
               <ul className="space-y-0.5">
                 {items
                   .filter((i) => i.group === g)
@@ -96,7 +96,7 @@ export function SideNav({ items, clinicName }: { items: NavItem[]; clinicName: s
                             active && "bg-brand/[0.07] font-semibold text-brand before:absolute before:inset-y-1.5 before:-left-3 before:w-1 before:rounded-r before:bg-accent",
                           )}
                         >
-                          <Icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-brand" : "text-slate-400")} aria-hidden />
+                          <Icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-brand" : "text-slate-500")} aria-hidden />
                           {i.label}
                         </Link>
                       </li>
@@ -106,7 +106,7 @@ export function SideNav({ items, clinicName }: { items: NavItem[]; clinicName: s
             </div>
           ))}
         </nav>
-        <p className="shrink-0 border-t border-slate-100 px-4 py-3 text-[11px] text-slate-400">Myra Clinic MS</p>
+        <p className="shrink-0 border-t border-slate-100 px-4 py-3 text-[11px] text-slate-500">Myra Clinic MS</p>
       </aside>
     </>
   );

@@ -7,6 +7,7 @@ import { getDb } from "@/db";
 import { userSessions, users } from "@/db/schema";
 import { and, isNull } from "drizzle-orm";
 import { getSetting } from "./settings";
+import { timed } from "./perf";
 import { can, type Permission, type Role } from "./permissions";
 
 export const SESSION_COOKIE = "mcms_session";
@@ -159,7 +160,7 @@ export class AuthzError extends Error {
 
 /** For pages: redirect to login when signed out, to /forbidden when the role lacks the permission. */
 export async function requirePage(perm?: Permission): Promise<SessionUser> {
-  const u = await getUser();
+  const u = await timed("auth.getUser", getUser());
   if (!u) redirect("/login");
   if (await mustEnrol2fa(u)) redirect("/account?enrol=1");
   if (perm && !can(u.role, perm)) redirect("/forbidden");

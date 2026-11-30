@@ -269,7 +269,7 @@ export function ConsultEditor({
                 <input type="checkbox" disabled={disabled} checked={Boolean(f.fracture?.open)} onChange={(e) => setF({ ...f, fracture: { ...f.fracture, open: e.target.checked } })} /> Open fracture
               </label>
             </div>
-            <p className="mt-1 text-[11px] text-slate-400">Classification pick-lists are standard references pending doctor sign-off (Settings → Clinical lists).</p>
+            <p className="mt-1 text-[11px] text-slate-500">Classification pick-lists are standard references pending doctor sign-off (Settings → Clinical lists).</p>
           </details>
         </CardBody>
       </Card>
@@ -288,7 +288,7 @@ export function ConsultEditor({
                 )}
               </span>
             ))}
-            {f.diagnoses.length === 0 && <span className="text-sm text-slate-400">No diagnosis yet</span>}
+            {f.diagnoses.length === 0 && <span className="text-sm text-slate-500">No diagnosis yet</span>}
           </div>
           {editable && (
             <div className="relative max-w-xl">
