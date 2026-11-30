@@ -36,6 +36,10 @@ async function createPglite(): Promise<DB> {
   const db = drizzle(client, { schema }) as unknown as DB;
   const { seed } = await import("./seed");
   await seed(db);
+  if (process.env.SEED_PERF === "1") {
+    const { seedPerf } = await import("./seed-perf");
+    await seedPerf(db);
+  }
   return db;
 }
 

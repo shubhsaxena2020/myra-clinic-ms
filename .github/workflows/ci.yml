@@ -47,6 +47,7 @@ jobs:
         env:
           AUTH_SECRET: ci-only-secret-0123456789-0123456789-abcdef
           E2E_BASE_URL: http://localhost:3000
+          SEED_PERF: "1"
         run: |
           npx playwright install --with-deps chromium
           (npx next start -p 3000 > server.log 2>&1 &)

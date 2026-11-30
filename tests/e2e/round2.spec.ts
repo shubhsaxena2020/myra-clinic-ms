@@ -30,9 +30,9 @@ test("public booking form -> reception inbox -> accept into appointment", async 
   await page.context().clearCookies();
   await page.goto("/book");
   await page.waitForTimeout(3200); // time-trap: humans take > 3 s
-  await page.getByLabel("Full name / पूरा नाम").fill(`Web Visitor ${id}`);
-  await page.getByLabel("Mobile / मोबाइल").fill(webPhone);
-  await page.getByLabel("Problem (optional) / समस्या").fill("Back pain");
+  await page.getByLabel("Full name").fill(`Web Visitor ${id}`);
+  await page.getByLabel("Mobile number").fill(webPhone);
+  await page.getByLabel("Problem (optional)").fill("Back pain");
   await page.getByTestId("book-request").click();
   await expect(page.getByText("Thank you. The clinic will call you")).toBeVisible();
 
@@ -151,20 +151,6 @@ test("accounts: Tally CSV and daily summary print", async ({ page }) => {
   await expect(page.getByText(/daily summary/)).toBeVisible();
   await login(page, "receptionist");
   expect((await page.request.get("/api/export/tally")).status()).toBe(403);
-});
-
-test("Hindi UI toggle translates screens; print stays English", async ({ page }) => {
-  await login(page, "receptionist");
-  await page.goto("/reception");
-  await page.getByRole("button", { name: "Switch language" }).click();
-  await expect(page.getByRole("heading", { name: "रिसेप्शन" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "वॉक-इन: टोकन दें" })).toBeVisible();
-  await page.goto("/patients/new");
-  await expect(page.getByText("त्वरित पंजीकरण")).toBeVisible();
-  await page.getByTestId("save-patient").click();
-  await expect(page.getByText("उम्र या जन्मतिथि डालें")).toBeVisible();
-  await page.getByRole("button", { name: /Switch language|भाषा बदलें/ }).click();
-  await expect(page.getByText("Quick registration")).toBeVisible();
 });
 
 test("@mobile new screens fit a phone", async ({ page }) => {

@@ -1,0 +1,28 @@
+name: Perf (production navigation latency)
+
+on:
+  workflow_dispatch:
+    inputs:
+      gap_ms:
+        description: Idle gap between clicks (ms)
+        default: "20000"
+      rounds:
+        description: Rounds over the sidebar
+        default: "2"
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Back-to-back
+        run: node scripts/perf-nav.mjs https://myra-clinic-ms.vercel.app 2 0
+      - name: Human-paced
+        run: node scripts/perf-nav.mjs https://myra-clinic-ms.vercel.app ${{ inputs.rounds }} ${{ inputs.gap_ms }}
