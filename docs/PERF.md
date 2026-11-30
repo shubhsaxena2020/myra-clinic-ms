@@ -28,7 +28,9 @@ All numbers are measured on **production** (https://myra-clinic-ms.vercel.app) w
 |---|---|---|---|
 | Back-to-back, India laptop (23 navigations) | **379 ms** | **864 ms** | 875 ms |
 | Back-to-back, GitHub runner, US (15) | 822 ms | 1,356 ms | 1,356 ms |
-| **Human-paced 20 s gaps, GitHub runner, US (15)** | **827 ms** | **1,841 ms** | 1,841 ms |
+| Human-paced 20 s gaps, GitHub runner, US (15), first run | 827 ms | 1,841 ms | 1,841 ms |
+| **Human-paced 20 s gaps, GitHub runner, US (15), final build** | **813 ms** | **1,109 ms** | 1,109 ms |
+| Back-to-back, GitHub runner, US (15), final build | 817 ms | 1,117 ms | 1,117 ms |
 | Human-paced 20 s gaps, India laptop (15) | 889 ms | 19,918 ms* | 19,918 ms* |
 
 \* DNS stalls from the laptop's broken IPv6 resolver (see cause 3); the server finished each of those requests in < 250 ms.
