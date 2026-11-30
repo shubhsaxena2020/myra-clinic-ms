@@ -50,6 +50,21 @@ Note for testers: the public booking endpoint silently drops a 4th request per p
 
 Checked: phone width (375 px) on `/bookings`, `/camps`, `/account`, `/book`; printing of camp sheet (A4 landscape) and daily summary (A4); public endpoint never echoes submitted data (spam and validation responses); public form is iframe-embeddable while every other page keeps `frame-ancestors 'none'`.
 
+## Round 3 (2026-11-30): Shubh's live-site feedback
+
+| # | Finding | Fix |
+|---|---|---|
+| 22 | Every navigation 6-11 s on the live site (human-paced: p50 2.4 s, p95 11.3 s) | See docs/PERF.md: functions moved next to the DB, pool recycled after idle, session + settings caches, parallel queries, skeletons. Server steps now < 250 ms |
+| 23 | Parallel queries after an idle gap hung ~10 s on sockets that died while the instance was frozen (a single ping only checked one socket) | Whole pool replaced after 5 s idle; no silent fallback to demo data once connected |
+| 24 | Hindi toggle unwanted in a professional dashboard | Removed entirely (translator, dictionaries, tests, toggles); bilingual Rx/consent kept as an optional setting, off by default |
+| 25 | Appointments page "flicky": date header and list jumped on load/date change; slow with many bookings | Rebuilt: virtualised day list (250/day: 13 rows in DOM), week overview with aggregates, transitions + same-geometry skeleton (CLS 0.000, switch 442 ms on production) |
+| 26 | AI assistant button did nothing (Ask disabled until 5 characters with no explanation; AI unavailable gave no up-front signal) | Server-side AI readiness probe; every AI entry point shows the reason and disables only AI actions; example questions; clear validation message |
+| 27 | Generic "M" placeholder instead of the clinic's logo | Real logo (from the website project) in sidebar, sign-in, favicon/app icon and all printouts; brand colours from the logo |
+| 28 | Searching "DEMO-0005" returned other patients first (phone digits matched, newest-first order) | Digit matching only for numeric queries; ranked by exact UHID/phone, then prefixes |
+| 29 | `Alert` dropped `data-testid`/aria attributes | Props passed through |
+| 30 | No error boundary: a failing page showed the framework's blank error | Friendly error state with retry for all app pages |
+| 31 | Small grey text (`slate-400`) below WCAG AA contrast | Raised to `slate-500` (4.8:1) across the app |
+
 ## Open issues / limitations
 - **AI is paused on production**: the AI Gateway refuses requests for billing reasons (free credits typically require a card on file, which I must not add). Owner action in README. All AI buttons show a clear message; the rest works. The exact provider message is visible in Audit log → AI interactions.
 - **Database is a temporary free Prisma Postgres (72 h TTL)**: owner must claim it (link in the git-ignored `.env.db`) or connect Neon/Supabase. If it disappears, the app falls back to the labelled in-memory demo mode automatically.

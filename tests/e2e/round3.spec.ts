@@ -132,7 +132,7 @@ test("nurse: inventory receive and FEFO dispense", async ({ page }) => {
   await page.goto("/inventory");
   await page.getByLabel("Item").selectOption({ label: "Crepe bandage 10 cm" });
   await page.getByLabel("Batch / lot").fill(`B${id}`);
-  await page.getByLabel("Quantity").fill("5");
+  await page.getByLabel("Quantity", { exact: true }).fill("5");
   await page.getByRole("button", { name: "Receive" }).click();
   await expect(page.getByText("Stock received.")).toBeVisible();
   const row = page.locator("tr", { hasText: "Crepe bandage 10 cm" });
