@@ -8,7 +8,7 @@ import * as s from "@/db/schema";
 import { can } from "@/lib/permissions";
 import { getAllSettings } from "@/lib/settings";
 import { fmtDate, fmtDateTime, istDate } from "@/lib/time";
-import { fillTemplate, fmtINR, waLink } from "@/lib/format";
+import { fillTemplate, fmtINR, waLink, invoiceDue } from "@/lib/format";
 import { ageSex } from "@/server/queries";
 import { PROMS } from "@/lib/clinical/proms";
 import { consentAction, deletePatientAction, promAction } from "@/actions/patients";
@@ -57,7 +57,7 @@ export default async function PatientPage(props: PageProps<"/patients/[id]">) {
     db.select().from(s.consentRecords).where(eq(s.consentRecords.patientId, id)).orderBy(desc(s.consentRecords.givenAt)),
   ]);
 
-  const due = invs.reduce((sum, i) => sum + Math.max(0, i.total - (i.paid - i.refunded)), 0);
+  const due = invs.reduce((sum, i) => sum + invoiceDue(i), 0);
   const activeConsent = (purpose: string) => consents.some((c) => c.purpose === purpose && c.status === "given");
   const vasPoints = consults
     .filter(({ c }) => c.vas !== null)

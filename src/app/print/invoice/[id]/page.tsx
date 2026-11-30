@@ -6,7 +6,7 @@ import * as s from "@/db/schema";
 import { getAllSettings } from "@/lib/settings";
 import { audit } from "@/lib/audit";
 import { fmtDate, fmtDateTime } from "@/lib/time";
-import { fmtINR } from "@/lib/format";
+import { fmtINR, invoiceDue } from "@/lib/format";
 import { ageSex } from "@/server/queries";
 import { PrintButton } from "@/components/nav";
 
@@ -30,7 +30,7 @@ export default async function PrintInvoice(props: PageProps<"/print/invoice/[id]
   await audit(db, { userId: user.id, userName: user.name, action: "invoice.print", entity: "invoice", entityId: inv.id });
   const clinic = settings.clinic;
   const hasTax = items.some((i) => i.gstRate > 0);
-  const due = Math.max(0, inv.total - (inv.paid - inv.refunded));
+  const due = invoiceDue(inv);
   return (
     <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0">
       <style>{`@page { size: A5; margin: 10mm; }`}</style>

@@ -5,7 +5,7 @@ import { getDb } from "@/db";
 import * as s from "@/db/schema";
 import { can } from "@/lib/permissions";
 import { fmtDate, todayIST } from "@/lib/time";
-import { fmtINR } from "@/lib/format";
+import { fmtINR, invoiceDue } from "@/lib/format";
 import { dayTotals } from "@/server/billing";
 import { Badge, Card, CardHeader, EmptyState, LinkButton, PageHeader, Stat, Table, Td, Th } from "@/components/ui";
 
@@ -74,7 +74,7 @@ export default async function BillingPage(props: PageProps<"/billing">) {
                   <Td>{fmtDate(i.date)}</Td>
                   <Td>{name} <span className="text-xs text-slate-500">{uhid}</span></Td>
                   <Td className="text-right tabular">{fmtINR(i.total)}</Td>
-                  <Td className="text-right tabular">{fmtINR(Math.max(0, i.total - (i.paid - i.refunded)))}</Td>
+                  <Td className="text-right tabular">{fmtINR(invoiceDue(i))}</Td>
                   <Td><Badge color={i.status === "paid" ? "green" : i.status === "partial" ? "amber" : i.status === "cancelled" ? "slate" : i.status === "refunded" ? "violet" : "red"}>{i.status}</Badge></Td>
                 </tr>
               ))}

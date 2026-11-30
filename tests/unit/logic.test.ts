@@ -189,3 +189,12 @@ describe("database URL cleaning", () => {
     expect(cleanDbUrl("postgres://u:p@localhost:5432/myra")).toBe("postgres://u:p@localhost:5432/myra");
   });
 });
+
+import { invoiceDue } from "@/lib/format";
+describe("invoice due", () => {
+  it("refunded and cancelled invoices owe nothing", () => {
+    expect(invoiceDue({ total: 300, paid: 300, refunded: 300, status: "refunded" })).toBe(0);
+    expect(invoiceDue({ total: 300, paid: 0, refunded: 0, status: "cancelled" })).toBe(0);
+    expect(invoiceDue({ total: 300, paid: 100, refunded: 0, status: "partial" })).toBe(200);
+  });
+});

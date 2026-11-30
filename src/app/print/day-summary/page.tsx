@@ -5,7 +5,7 @@ import * as s from "@/db/schema";
 import { getAllSettings } from "@/lib/settings";
 import { audit } from "@/lib/audit";
 import { fmtDate, fmtDateTime, todayIST } from "@/lib/time";
-import { fmtINR } from "@/lib/format";
+import { fmtINR, invoiceDue } from "@/lib/format";
 import { dayTotals } from "@/server/billing";
 import { PrintButton } from "@/components/nav";
 
@@ -25,7 +25,7 @@ export default async function DaySummary(props: PageProps<"/print/day-summary">)
   const count = (f: (v: (typeof visits)[number]) => boolean) => visits.filter(f).reduce((a, b) => a + b.n, 0);
   const billed = invs.filter((x) => x.i.status !== "cancelled");
   const sum = (k: "total" | "discount" | "taxTotal") => billed.reduce((a, b) => a + b.i[k], 0);
-  const dues = billed.reduce((a, b) => a + Math.max(0, b.i.total - (b.i.paid - b.i.refunded)), 0);
+  const dues = billed.reduce((a, b) => a + invoiceDue(b.i), 0);
   return (
     <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0">
       <style>{`@page { size: A4; margin: 12mm; }`}</style>

@@ -6,7 +6,7 @@ Clinic management system (staff dashboard) for **Myra Bone Joint and Spine Clini
 - **Repo:** https://github.com/shubhsaxena2020/myra-clinic-ms (private)
 - Plan: [docs/PLAN.md](docs/PLAN.md) · QA findings: [docs/QA.md](docs/QA.md) · Research: [research/](research/)
 
-> **Production runs on a real Postgres database loaded with DEMO data.** All patients are **fictional** (UHID `DEMO-xxxx`, phones `90000xxxxx`, DEMO badges, yellow banner). The database is a free, **temporary** Prisma Postgres (no account, 72-hour lifetime) that **you must claim** to keep (see "What the owner must do"). If it ever becomes unreachable, the app automatically falls back to an in-memory demo database and says so in a banner.
+> **Production runs on a real Postgres database loaded with DEMO data.** All patients are **fictional** (UHID `DEMO-xxxx` / `PERF-xxxx`, phones `9000…`, DEMO badges, yellow banner). Database: see "Database" below. If the database is unreachable when a server instance starts, the app falls back to a clearly labelled in-memory demo database (never after a successful connection).
 
 ## Demo logins (DEMO credentials, change before real use)
 
@@ -29,17 +29,28 @@ When a real database is connected, the seed creates these same accounts; change 
 - **Reception desk**: walk-in token per doctor per day (atomic), priority lanes (emergency, elderly, follow-up), booked → waiting → with doctor → done, vitals, no-show/cancel/restore, wait time, call + WhatsApp buttons, quick bill, 20 s auto-refresh.
 - **Appointments**: week view per doctor, slot or session-token booking, clash detection, configurable OPD sessions, transparent no-show risk, reminder links.
 - **Doctor queue + EMR**: "call next", ortho templates (knee, shoulder, hip, lumbar, cervical, ankle, elbow/wrist, trauma) with +/− special tests, ROM table, VAS slider, fracture classifications (AO/OTA, Gartland, Garden, Schatzker, Weber, Neer, Salter-Harris, Gustilo, Frykman), ICD-10 search, plan/advice library, follow-up (auto-books an appointment), copy last visit, sign & lock.
-- **Prescriptions**: drug master (generic-first), templates, repeat last Rx, Hindi + English dosing, deterministic safety checks (allergy, duplicate class, NSAID + anticoagulant/renal/GI/elderly, tramadol + SSRI, steroid + DM) that must be acknowledged, A4/A5 print on letterhead or pre-printed pad, generic names in CAPITALS, doctor reg. no.
+- **Prescriptions**: drug master (generic-first), templates, repeat last Rx, optional bilingual (Hindi) dosing lines (Settings, off by default), deterministic safety checks (allergy, duplicate class, NSAID + anticoagulant/renal/GI/elderly, tramadol + SSRI, steroid + DM) that must be acknowledged, A4/A5 print on letterhead or pre-printed pad, generic names in CAPITALS, doctor reg. no.
 - **Billing**: fee master with per-item GST/HSN, quick bill from the queue (fee by visit type/department), role-limited discounts with reason, cash/UPI/card, partial payments, dues, refunds, cancellation, receipts (Bill of Supply / Tax invoice, reg. no.), atomic over-payment protection, daily cash close with variance note and post-close lock.
 - **Dashboard** with today's KPIs; **Settings** (branding/colours, sessions, fees, drugs, staff/roles/fees/reg. no., numbering formats, Rx print, WhatsApp templates, AI switches, PROM licences, clinical pick-list sign-off, privacy/retention/breach contact, branches); **Audit log** (logins, failures, clinical/financial/settings writes, prints, document views, exports, AI calls).
 
-**Round 2**: authenticator-app 2FA (free, no SMS; can be enforced for admins), DB-backed account lockout with admin unlock, device/session list with sign-out-all (`/account`) · public website booking endpoint `POST /api/public/booking` + embeddable form `/book` (rate-limited, honeypot, time-trap, no data echoed) with a reception inbox (`/bookings`) · patient merge with audit trail and 24-hour undo · bone-health camp mode (bulk registration, BMD/uric-acid flags, printable sheet, OPD conversion) · Tally day-book CSV (Sales/Receipt/Payment vouchers, CGST/SGST split) and a printable daily summary · Hindi across every screen (860 phrases) with a completeness test.
+**Round 2**: authenticator-app 2FA (free, no SMS; can be enforced for admins), DB-backed account lockout with admin unlock, device/session list with sign-out-all (`/account`) · public website booking endpoint `POST /api/public/booking` + embeddable form `/book` (rate-limited, honeypot, time-trap, no data echoed) with a reception inbox (`/bookings`) · patient merge with audit trail and 24-hour undo · bone-health camp mode (bulk registration, BMD/uric-acid flags, printable sheet, OPD conversion) · Tally day-book CSV (Sales/Receipt/Payment vouchers, CGST/SGST split) and a printable daily summary.
 
 **Also**: doctor leave / clinic holidays (block bookings and tokens), waiting-room TV display (`/display`, token numbers only), append-only addenda on signed notes.
 
-**P1**: plaster/cast tracker with removal reminders · OT scheduling with post-op protocol checklist · physio packages + session log + pain trend · investigations worklist (in-house X-ray/BMD/uric acid + external) · pharmacy/implant/consumable inventory with batches, expiry alerts, FEFO dispensing · PROMs (KOOS on; WOMAC/ODI/QuickDASH behind licence toggle, score entry only) · bilingual consent templates (print) · WhatsApp click-to-chat reminder lists (wa.me, free) · reports (footfall, collections by mode, services, diagnoses, doctors, referral, no-show rate) + CSV · admin CSV export & JSON backup · multi-branch records · Hindi/English UI toggle.
+**P1**: plaster/cast tracker with removal reminders · OT scheduling with post-op protocol checklist · physio packages + session log + pain trend · investigations worklist (in-house X-ray/BMD/uric acid + external) · pharmacy/implant/consumable inventory with batches, expiry alerts, FEFO dispensing · PROMs (KOOS on; WOMAC/ODI/QuickDASH behind licence toggle, score entry only) · bilingual consent templates (print) · WhatsApp click-to-chat reminder lists (wa.me, free) · reports (footfall, collections by mode, services, diagnoses, doctors, referral, no-show rate) + CSV · admin CSV export & JSON backup · multi-branch records.
+
+**Round 3**: navigation latency fixed (see [docs/PERF.md](docs/PERF.md)) · English-only UI (Hindi UI removed; bilingual Rx is an option) · appointments rebuilt: virtualised day view (250+/day), week overview, flicker-free date switching · AI entry points show a clear reason when AI is paused · real clinic logo and colours everywhere incl. favicon and printouts · UI polish (contrast, tables, error and loading states) · relevance-ranked patient search.
 
 **AI (assistive only)**: voice dictation (browser speech, en-IN/hi-IN) → structured note **draft** reviewed field by field; Rx template suggestion (safety checks still run); patient-friendly explanation (Hindi/English) for doctor preview; WhatsApp message drafts; "ask your clinic data" over aggregated stats (source data shown). Pseudonymised input, per-feature kill switch, AI consent required for dictation, every call logged with the human decision. If no AI credentials/credits exist, buttons show a clear message and nothing else is affected.
+
+## Database
+
+- **App connection**: `DATABASE_URL`, or Supabase/Vercel's pooled `POSTGRES_URL` (transaction pooler on port 6543; the app uses `prepare: false`). SSL is enforced; provider-only URL parameters are stripped.
+- **Migrations and seed**: `MIGRATE_DATABASE_URL`, else `POSTGRES_URL_NON_POOLING` (direct, port 5432), else the app URL:
+  `vercel env pull .env.production.local --environment=production` (git-ignored), then
+  `npx tsx --env-file=.env.production.local scripts/migrate.ts && npx tsx --env-file=.env.production.local scripts/seed.ts` (seed is idempotent), optionally `scripts/seed-perf.ts` for the busy-month perf fixture.
+- Postgres row-level security is **off**; authorisation is enforced in the app on every page, route and action.
+- Functions run in the same region as the database (`vercel.json` → `regions`): `sin1` for a Singapore DB, `bom1` for a Mumbai (ap-south-1) DB.
 
 ## Run locally
 
@@ -69,8 +80,12 @@ After changing `src/db/schema.ts`: `npm run db:generate` (writes `drizzle/*.sql`
 | `AI_GATEWAY_API_KEY` | local only | For AI locally. On Vercel the deployment authenticates via OIDC. |
 | `DB_POOL_MAX` | no | Postgres connections per server instance (default 3). |
 | `SHOW_DEMO_BANNER` | no | `1` shows the "DEMO DATA" banner (set in production now). |
+| `POSTGRES_URL` / `POSTGRES_URL_NON_POOLING` | no | Supabase/Vercel Postgres pooled / direct URLs (used when `DATABASE_URL` is unset). |
+| `SEED_PERF` | no | `1` adds the busy-month perf fixture to the in-memory demo DB (CI). |
 
 ## What the owner must do
+
+0. **Fix this laptop's DNS (biggest speed issue on your side)**: Windows uses the Jio router's IPv6 DNS server, which times out on every lookup (10.2 s, even for google.com), so any site stalls ~10 s whenever its DNS cache expires. Either set the Wi-Fi adapter's DNS to 8.8.8.8 and 1.1.1.1 (Settings → Network → Wi-Fi → Hardware properties → DNS server assignment → Manual, for IPv4 and IPv6), or fix IPv6 DNS on the router. Details in docs/PERF.md.
 
 1. **Keep the database (before 2 Dec 2026, ~03:25 IST (72 h after creation))**: open the `CLAIM_URL` in the git-ignored file `.env.db` in this folder (free Prisma account, no card). After claiming, nothing else changes.
    - Alternative: accept the Neon (or Supabase) marketplace terms once at https://vercel.com/shubh-saxena-s-projects/~/integrations/accept-terms/neon?source=cli, then run `vercel integration add neon --name myra-clinic-ms-db` (free plan), `vercel env pull .env.local`, `npm run db:migrate && npm run db:seed`, `vercel deploy --prod`. I did not accept marketplace terms on your behalf.
@@ -80,7 +95,8 @@ After changing `src/db/schema.ts`: `npm run db:generate` (writes `drizzle/*.sql`
 
 ## Tests
 - `npm test`: 52 unit tests (Vitest; services run against an in-memory Postgres).
-- `npm run test:e2e`: 27 Playwright runs (desktop + Pixel 7): logins for all roles, role denials, register → token → consult → Rx → sign → print, billing, validation, settings, print pages, phone widths, TV display, public booking → inbox, lockout + unlock, 2FA enrolment + sign-in + sign-out-others, camp mode, merge + undo, Tally/day summary, Hindi toggle.
+- `npm run test:e2e`: Playwright (desktop + Pixel 7): logins for all roles, role denials, register → token → consult → Rx → sign → print, billing, refund, day-close validation, settings, print pages, phone widths, TV display, public booking → inbox, lockout + unlock, 2FA, camp mode, merge + undo, Tally/day summary, branding, appointments at volume (virtualisation, no layout shift), AI states, plaster/OT/physio/investigations/inventory flows, reports, messages, audit.
+- Performance: `node scripts/perf-nav.mjs <url> [rounds] [gapMs]`, `scripts/perf-probe.mjs`, `scripts/perf-diag.mjs`; GitHub workflow "Perf" runs the benchmark from GitHub's network.
 - Embedding the booking form on the clinic website: `<iframe src="https://myra-clinic-ms.vercel.app/book" style="width:100%;height:640px;border:0"></iframe>`, or POST JSON `{name, phone, preferredDate?, preferredSession?, reason?}` to `/api/public/booking`.
 - CI (GitHub Actions) on every push: lint, typecheck, unit, migrate + seed a real Postgres 16, build, e2e.
 

@@ -5,7 +5,7 @@ import { getDb } from "@/db";
 import * as s from "@/db/schema";
 import { getAllSettings } from "@/lib/settings";
 import { addDays, fmtDate, todayIST } from "@/lib/time";
-import { fillTemplate, fmtINR, waLink } from "@/lib/format";
+import { fillTemplate, fmtINR, waLink, invoiceDue } from "@/lib/format";
 import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader } from "@/components/ui";
 import { MessageDraft } from "@/components/ai-widgets";
 import { aiStatus } from "@/server/ai";
@@ -69,7 +69,7 @@ export default async function MessagesPage() {
           {dues.length === 0 ? <EmptyState title="No dues" /> : (
             <ul className="divide-y divide-slate-100">
               {dues.filter((r) => !blocked.has(r.p.id)).map(({ i, p }) => {
-                const due = i.total - (i.paid - i.refunded);
+                const due = invoiceDue(i);
                 return <Row key={i.id} name={p.name} phone={p.whatsapp || p.phone} meta={<><Link prefetch={false} className="underline" href={`/billing/${i.id}`}>{i.invoiceNo}</Link> · {fmtINR(due)}</>} text={fillTemplate(st.whatsapp.dues.text, { name: p.name, amount: fmtINR(due), clinic: st.clinic.name, invoice: i.invoiceNo })} />;
               })}
             </ul>

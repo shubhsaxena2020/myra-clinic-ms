@@ -79,3 +79,9 @@ export function toCsv(rows: Record<string, unknown>[]): string {
   const cols = Object.keys(rows[0]);
   return [cols.join(","), ...rows.map((r) => cols.map((c) => csvCell(r[c])).join(","))].join("\r\n");
 }
+
+/** Amount still owed on an invoice. Refunded or cancelled invoices owe nothing. */
+export function invoiceDue(i: { total: number; paid: number; refunded: number; status: string }): number {
+  if (i.status === "refunded" || i.status === "cancelled") return 0;
+  return Math.max(0, r2(i.total - (i.paid - i.refunded)));
+}

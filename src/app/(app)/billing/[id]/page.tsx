@@ -7,7 +7,7 @@ import * as s from "@/db/schema";
 import { can } from "@/lib/permissions";
 import { getAllSettings } from "@/lib/settings";
 import { fmtDate, fmtDateTime } from "@/lib/time";
-import { fillTemplate, fmtINR, waLink } from "@/lib/format";
+import { fillTemplate, fmtINR, invoiceDue, waLink } from "@/lib/format";
 import { cancelInvoiceAction, paymentAction, refundAction } from "@/actions/billing";
 import { Badge, Card, CardBody, CardHeader, Field, Input, LinkButton, PageHeader, Select, Table, Td, Th } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/form";
@@ -29,7 +29,7 @@ export default async function InvoicePage(props: PageProps<"/billing/[id]">) {
   ]);
   if (!p) notFound();
   const net = inv.paid - inv.refunded;
-  const due = Math.max(0, Math.round((inv.total - net) * 100) / 100);
+  const due = invoiceDue(inv);
   const msg = fillTemplate(settings.whatsapp.dues.text, { name: p.name, amount: fmtINR(due), clinic: settings.clinic.name, invoice: inv.invoiceNo });
   return (
     <div className="max-w-4xl space-y-4">
