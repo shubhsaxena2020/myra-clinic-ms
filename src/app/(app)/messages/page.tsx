@@ -8,13 +8,14 @@ import { addDays, fmtDate, todayIST } from "@/lib/time";
 import { fillTemplate, fmtINR, waLink } from "@/lib/format";
 import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader } from "@/components/ui";
 import { MessageDraft } from "@/components/ai-widgets";
+import { aiStatus } from "@/server/ai";
 
 export const metadata = { title: "WhatsApp messages" };
 
 export default async function MessagesPage() {
   await requirePage("ai.messages");
   const db = await getDb();
-  const st = await getAllSettings(db);
+  const [st, aiState] = await Promise.all([getAllSettings(db), aiStatus()]);
   const today = todayIST();
   // Only patients who have not withdrawn reminder consent.
   const withdrawn = await db.select({ pid: s.consentRecords.patientId }).from(s.consentRecords).where(and(eq(s.consentRecords.purpose, "reminders"), eq(s.consentRecords.status, "withdrawn")));
@@ -78,7 +79,7 @@ export default async function MessagesPage() {
       {st.ai.enabled && st.ai.messages && (
         <Card>
           <CardHeader title="AI: draft a new message template" />
-          <CardBody><MessageDraft /></CardBody>
+          <CardBody><MessageDraft unavailable={aiState.ok ? undefined : aiState.reason} /></CardBody>
         </Card>
       )}
     </div>

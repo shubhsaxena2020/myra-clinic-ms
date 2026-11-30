@@ -59,9 +59,9 @@ export async function runAi<T>(
     // Provider error text only (no prompt/PHI), so admins can see why AI is unavailable.
     await logInteraction(db, { feature: opts.feature, model: AI_MODEL, promptVersion: PROMPT_VERSION, inputRef: opts.inputRef, output: `error: ${msg.replace(/\s+/g, " ").slice(0, 300)}`, decision: "error", latencyMs: Date.now() - t0, userId: opts.userId });
     console.error("ai call failed", opts.feature, (e as Error)?.name);
-    if (/credit|billing|payment|quota|insufficient|402/i.test(msg)) throw new AiUnavailable("AI credits are exhausted or not enabled for this account. AI features are paused; everything else works.");
-    if (/auth|oidc|token|401|403/i.test(msg)) throw new AiUnavailable("AI Gateway authentication failed. Check AI Gateway access in Vercel. Everything else works.");
-    throw new AiUnavailable("AI service did not respond. Please try again or continue manually.");
+    const reason = explainAiError(msg);
+    if (!/temporarily/.test(reason)) markAiUnavailable(reason);
+    throw new AiUnavailable(reason);
   }
 }
 
@@ -134,4 +134,39 @@ export async function answerFromStats(question: string, stats: unknown) {
     prompt: `STATS JSON:\n${JSON.stringify(stats)}\n\nQUESTION: ${question}`,
   });
   return text.trim();
+}
+
+export type AiStatus = { ok: boolean; reason: string };
+let statusCache: { value: AiStatus; until: number } | null = null;
+
+/** Map provider errors to a clear, non-technical reason shown in the UI. */
+export function explainAiError(msg: string): string {
+  if (/credit card|card on file|add a card|credits|billing|payment|quota|insufficient|402/i.test(msg))
+    return "AI is paused: the Vercel AI Gateway for this clinic has no active credits (the free monthly credit needs a card on file in Vercel). Everything else works normally.";
+  if (/auth|oidc|token|401|403/i.test(msg)) return "AI is paused: the AI Gateway rejected this deployment's credentials. Everything else works normally.";
+  return "AI is temporarily unavailable. Please try again later; everything else works normally.";
+}
+
+/**
+ * Readiness probe (cached 10 minutes per instance): one tiny Gateway call so the UI can
+ * disable AI buttons with a reason instead of failing on click.
+ */
+export async function aiStatus(): Promise<AiStatus> {
+  if (statusCache && statusCache.until > Date.now()) return statusCache.value;
+  let value: AiStatus;
+  if (!aiConfigured()) value = { ok: false, reason: "AI is not configured on this deployment (no AI Gateway credentials). Everything else works normally." };
+  else {
+    try {
+      await generateText({ model: AI_MODEL, prompt: "Reply with OK.", maxOutputTokens: 5 });
+      value = { ok: true, reason: "" };
+    } catch (e) {
+      value = { ok: false, reason: explainAiError((e as Error)?.message ?? "") };
+    }
+  }
+  statusCache = { value, until: Date.now() + (value.ok ? 10 : 5) * 60_000 };
+  return value;
+}
+
+export function markAiUnavailable(reason: string) {
+  statusCache = { value: { ok: false, reason }, until: Date.now() + 5 * 60_000 };
 }

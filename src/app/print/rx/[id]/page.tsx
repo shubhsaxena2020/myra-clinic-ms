@@ -56,7 +56,8 @@ export default async function PrintRx(props: PageProps<"/print/rx/[id]">) {
               <p className="text-xs font-semibold">Reg. No.: {doc.regNo || "—"} {doc.council && `(${doc.council})`}</p>
             </div>
             <div className="text-right">
-              <p className="text-base font-bold" style={{ color: clinic.primaryColor }}>{clinic.name}</p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/logo-full.webp" alt={clinic.name} className="ml-auto h-14 w-auto" />
               {hi && <p className="text-xs">{clinic.nameHi}</p>}
               <p className="max-w-[260px] text-[11px]">{clinic.address}, {clinic.city}</p>
               <p className="text-[11px]">Ph: {clinic.phone}{clinic.phoneAlt && `, ${clinic.phoneAlt}`}</p>

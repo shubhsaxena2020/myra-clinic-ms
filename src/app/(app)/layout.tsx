@@ -48,27 +48,26 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </div>
           )
         )}
-        <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-4 pl-16 backdrop-blur lg:pl-6">
+        <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 pl-16 backdrop-blur lg:pl-8">
           <p className="hidden text-sm text-slate-500 sm:block">
-            Today: <span className="font-medium text-slate-800">{fmtDate(todayIST())}</span> <span className="text-xs">(IST)</span>
+            <span className="font-medium text-slate-900">{fmtDate(todayIST())}</span> <span className="text-xs text-slate-400">IST</span>
           </p>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-100 text-xs font-semibold text-teal-800" aria-hidden>
+          <div className="flex items-center gap-1">
+            <a href="/account" className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-50" aria-label="My account">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white" aria-hidden>
                 {initials(user.name)}
-              </div>
-              <div className="hidden leading-tight sm:block">
-                <p className="max-w-[180px] truncate text-sm font-medium text-slate-800" data-testid="current-user">{user.name}</p>
-                <p className="text-[11px] text-slate-500" data-testid="current-role">{ROLE_LABEL[user.role]}</p>
-              </div>
-            </div>
-            <a href="/account" className="rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100">Account</a>
+              </span>
+              <span className="hidden leading-tight sm:block">
+                <span className="block max-w-[200px] truncate text-sm font-medium text-slate-800" data-testid="current-user">{user.name}</span>
+                <span className="block text-xs text-slate-500" data-testid="current-role">{ROLE_LABEL[user.role]}</span>
+              </span>
+            </a>
             <form action={logoutAction}>
-              <button className="rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100">Sign out</button>
+              <button className="rounded-md px-2.5 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">Sign out</button>
             </form>
           </div>
         </header>
-        <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6">{children}</main>
+        <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>
   );

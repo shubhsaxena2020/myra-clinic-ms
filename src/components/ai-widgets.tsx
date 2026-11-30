@@ -4,7 +4,14 @@ import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { Alert, Badge, Button, Input, Select, Textarea } from "./ui";
 
-export function AskData() {
+const EXAMPLES = [
+  "What is our no-show rate?",
+  "Which diagnoses are most common?",
+  "How much did we collect by UPI vs cash?",
+  "Which doctor saw the most patients?",
+];
+
+export function AskData({ unavailable }: { unavailable?: string }) {
   const [q, setQ] = useState("");
   const [days, setDays] = useState(90);
   const [busy, setBusy] = useState(false);
@@ -12,10 +19,15 @@ export function AskData() {
   const [err, setErr] = useState<string | null>(null);
   return (
     <div className="space-y-3">
+      {unavailable && <Alert tone="warn" data-testid="ai-unavailable">{unavailable}</Alert>}
       <form
         className="flex flex-wrap gap-2"
         onSubmit={async (e) => {
           e.preventDefault();
+          if (q.trim().length < 5) {
+            setErr("Type a question (at least 5 characters), or pick an example below.");
+            return;
+          }
           setBusy(true);
           setErr(null);
           setRes(null);
@@ -37,10 +49,17 @@ export function AskData() {
           <option value={90}>Last 90 days</option>
           <option value={365}>Last year</option>
         </Select>
-        <Button type="submit" disabled={busy || q.trim().length < 5}>
+        <Button type="submit" disabled={busy || Boolean(unavailable)} data-testid="ai-ask">
           <Sparkles className="h-4 w-4" /> {busy ? "Thinking…" : "Ask"}
         </Button>
       </form>
+      <div className="flex flex-wrap gap-1.5">
+        {EXAMPLES.map((x) => (
+          <button key={x} type="button" onClick={() => setQ(x)} className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-50">
+            {x}
+          </button>
+        ))}
+      </div>
       {err && <Alert tone="error">{err}</Alert>}
       {res && (
         <div className="space-y-2">
@@ -58,7 +77,7 @@ export function AskData() {
   );
 }
 
-export function MessageDraft() {
+export function MessageDraft({ unavailable }: { unavailable?: string }) {
   const [purpose, setPurpose] = useState("Recovery check 1 week after plaster removal");
   const [lang, setLang] = useState<"hi" | "en">("hi");
   const [out, setOut] = useState("");
@@ -66,6 +85,7 @@ export function MessageDraft() {
   const [err, setErr] = useState<string | null>(null);
   return (
     <div className="space-y-2">
+      {unavailable && <Alert tone="warn">{unavailable}</Alert>}
       <div className="flex flex-wrap gap-2">
         <Input value={purpose} onChange={(e) => setPurpose(e.target.value.slice(0, 80))} className="min-w-64 flex-1" aria-label="Message purpose" />
         <Select value={lang} onChange={(e) => setLang(e.target.value as "hi" | "en")} className="w-28" aria-label="Language">
@@ -75,7 +95,7 @@ export function MessageDraft() {
         <Button
           type="button"
           variant="secondary"
-          disabled={busy}
+          disabled={busy || Boolean(unavailable)}
           onClick={async () => {
             setBusy(true);
             setErr(null);

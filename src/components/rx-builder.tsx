@@ -21,6 +21,7 @@ export function RxBuilder({
   diagnoses,
   existing,
   aiEnabled,
+  aiUnavailable,
   bilingual = false,
 }: {
   consultationId: string;
@@ -32,6 +33,7 @@ export function RxBuilder({
   diagnoses: Diagnosis[];
   existing: { id: string; rxNo: string; items: string; at: string }[];
   aiEnabled: boolean;
+  aiUnavailable?: string;
   bilingual?: boolean;
 }) {
   const [items, setItems] = useState<RxItem[]>([]);
@@ -136,11 +138,12 @@ export function RxBuilder({
                 </Button>
               )}
               {aiEnabled && (
-                <Button type="button" variant="secondary" onClick={aiDraft} disabled={aiBusy || diagnoses.length === 0} title={diagnoses.length ? "" : "Add a diagnosis first"}>
+                <Button type="button" variant="secondary" onClick={aiDraft} disabled={aiBusy || diagnoses.length === 0 || Boolean(aiUnavailable)} title={aiUnavailable ?? (diagnoses.length ? "" : "Add a diagnosis and save the draft first")}>
                   <Sparkles className="h-4 w-4 text-violet-600" /> {aiBusy ? "Thinking…" : "AI draft from diagnosis"}
                 </Button>
               )}
             </div>
+            {aiEnabled && aiUnavailable && <p className="text-xs text-amber-700">{aiUnavailable}</p>}
             {aiNote && <Alert tone="info"><Badge color="violet">AI suggestion - doctor to confirm</Badge> {aiNote}</Alert>}
             <div className="relative max-w-xl">
               <Input placeholder="Add medicine: search brand, generic or class (e.g. pantoprazole, nsaid)…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search drug" data-testid="drug-search" />

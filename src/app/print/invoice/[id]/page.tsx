@@ -40,7 +40,8 @@ export default async function PrintInvoice(props: PageProps<"/print/invoice/[id]
       </div>
       <div className="mx-auto w-[148mm] bg-white p-7 text-[12px] text-black shadow print:shadow-none">
         <header className="border-b-2 pb-2 text-center" style={{ borderColor: clinic.primaryColor }}>
-          <p className="text-base font-bold" style={{ color: clinic.primaryColor }}>{clinic.name}</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-full.webp" alt={clinic.name} className="mx-auto h-12 w-auto" />
           <p className="text-[11px]">{clinic.address}, {clinic.city} · Ph {clinic.phone}</p>
           {clinic.gstin && <p className="text-[11px]">GSTIN: {clinic.gstin}</p>}
           <p className="mt-1 text-sm font-semibold">{hasTax ? "TAX INVOICE / BILL OF SUPPLY" : "BILL OF SUPPLY (exempt healthcare services)"}</p>

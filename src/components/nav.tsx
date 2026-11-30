@@ -53,65 +53,60 @@ export function SideNav({ items, clinicName }: { items: NavItem[]; clinicName: s
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const groups = [...new Set(items.map((i) => i.group))];
-  const list = (
-    <nav aria-label="Main" className="space-y-4 px-2 py-3">
-      {groups.map((g) => (
-        <div key={g}>
-          <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-teal-200/70">{g}</p>
-          <ul className="space-y-0.5">
-            {items
-              .filter((i) => i.group === g)
-              .map((i) => {
-                const Icon = ICONS[i.icon];
-                const active = path === i.href || path.startsWith(i.href + "/");
-                return (
-                  <li key={i.href}>
-                    <Link
-                      href={i.href}
-                      aria-current={active ? "page" : undefined}
-                      onClick={() => setOpen(false)}
-                      className={cn(
-                        "flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-teal-50/90 hover:bg-white/10",
-                        active && "bg-white/15 font-medium text-white",
-                      )}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden />
-                      {i.label}
-                    </Link>
-                  </li>
-                );
-              })}
-          </ul>
-        </div>
-      ))}
-    </nav>
-  );
   return (
     <>
       <button
         type="button"
-        className="no-print fixed left-3 top-3 z-40 rounded-md bg-brand p-2 text-white shadow lg:hidden"
+        className="no-print fixed left-3 top-2.5 z-40 rounded-md border border-slate-200 bg-white p-2 text-slate-700 shadow-sm lg:hidden"
         onClick={() => setOpen((o) => !o)}
         aria-label={open ? "Close menu" : "Open menu"}
         aria-expanded={open}
       >
         {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
       </button>
-      {open && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
+      {open && <div className="fixed inset-0 z-30 bg-slate-900/30 lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
       <aside
         className={cn(
-          "no-print fixed inset-y-0 left-0 z-30 w-60 overflow-y-auto bg-brand text-white transition-transform lg:translate-x-0",
-          open ? "translate-x-0" : "-translate-x-full",
+          "no-print fixed inset-y-0 left-0 z-30 flex w-60 flex-col border-r border-slate-200 bg-white transition-transform lg:translate-x-0",
+          open ? "translate-x-0 shadow-xl" : "-translate-x-full",
         )}
       >
-        <div className="flex items-center gap-2 border-b border-white/10 px-4 py-4 pl-14 lg:pl-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-sm font-bold text-brand">M</div>
-          <div className="leading-tight">
-            <p className="text-sm font-semibold">Myra Clinic MS</p>
-            <p className="max-w-[150px] truncate text-[11px] text-teal-100/80">{clinicName}</p>
-          </div>
-        </div>
-        {list}
+        <Link href="/dashboard" className="flex h-16 shrink-0 items-center border-b border-slate-100 px-4 pl-14 lg:pl-4" aria-label={`${clinicName} - home`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-full.webp" alt={clinicName} width={170} height={60} className="h-11 w-auto" />
+        </Link>
+        <nav aria-label="Main" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+          {groups.map((g) => (
+            <div key={g}>
+              <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{g}</p>
+              <ul className="space-y-0.5">
+                {items
+                  .filter((i) => i.group === g)
+                  .map((i) => {
+                    const Icon = ICONS[i.icon];
+                    const active = path === i.href || path.startsWith(i.href + "/");
+                    return (
+                      <li key={i.href}>
+                        <Link
+                          href={i.href}
+                          aria-current={active ? "page" : undefined}
+                          onClick={() => setOpen(false)}
+                          className={cn(
+                            "relative flex h-9 items-center gap-3 rounded-md px-2.5 text-sm text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900",
+                            active && "bg-brand/[0.07] font-semibold text-brand before:absolute before:inset-y-1.5 before:-left-3 before:w-1 before:rounded-r before:bg-accent",
+                          )}
+                        >
+                          <Icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-brand" : "text-slate-400")} aria-hidden />
+                          {i.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <p className="shrink-0 border-t border-slate-100 px-4 py-3 text-[11px] text-slate-400">Myra Clinic MS</p>
       </aside>
     </>
   );

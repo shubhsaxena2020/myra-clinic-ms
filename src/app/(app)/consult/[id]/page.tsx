@@ -13,6 +13,7 @@ import { addendumAction, castAction, orderInvestigationAction } from "@/actions/
 import { Alert, Badge, Card, CardBody, CardHeader, Field, Input, LinkButton, Select, Textarea } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { ConsultEditor } from "@/components/consult-editor";
+import { aiStatus } from "@/server/ai";
 import { RxBuilder } from "@/components/rx-builder";
 
 export const metadata = { title: "Consultation" };
@@ -37,6 +38,8 @@ export default async function ConsultPage(props: PageProps<"/consult/[id]">) {
   const lastRx = prev[0] ? await db.query.prescriptions.findFirst({ where: eq(s.prescriptions.consultationId, prev[0].id) }) : undefined;
   const editable = c.status !== "final" && can(user.role, "clinical.edit") && c.doctorId === user.id;
   const aiOn = settings.ai.enabled;
+  const aiState = aiOn ? await aiStatus() : { ok: false, reason: "" };
+  const aiUnavailable = aiState.ok ? undefined : aiState.reason || undefined;
   const editableAddendum = c.status === "final" && can(user.role, "clinical.edit") && c.doctorId === user.id;
 
   return (
@@ -73,7 +76,7 @@ export default async function ConsultPage(props: PageProps<"/consult/[id]">) {
         previous={prev[0] ? { ...prev[0], followUpDate: prev[0].followUpDate ?? "" } : null}
         vitals={appt?.vitals ?? null}
         editable={editable}
-        ai={{ enabled: aiOn && settings.ai.dictation, explain: aiOn && settings.ai.explain, consented: true }}
+        ai={{ enabled: aiOn && settings.ai.dictation, explain: aiOn && settings.ai.explain, consented: true, unavailable: aiUnavailable }}
         patientLang={p.preferredLanguage}
       />
       {c.status === "final" && (
@@ -106,6 +109,7 @@ export default async function ConsultPage(props: PageProps<"/consult/[id]">) {
         diagnoses={c.diagnoses}
         existing={rxs.map((r) => ({ id: r.id, rxNo: r.rxNo, items: r.items.map((i) => i.generic.toUpperCase()).join(", "), at: istDate(r.createdAt) }))}
         aiEnabled={aiOn && settings.ai.rxDraft}
+        aiUnavailable={aiUnavailable}
         bilingual={settings.rx.bilingual}
       />
       {can(user.role, "investigations.manage") && (

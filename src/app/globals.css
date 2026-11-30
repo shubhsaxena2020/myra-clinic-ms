@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --brand: #0f766e;
+  --brand: #01285f;
   --brand-fg: #ffffff;
-  --accent: #f59e0b;
-  --background: #f6f7f9;
+  --accent: #207524;
+  --background: #f5f7fa;
   --foreground: #0f172a;
 }
 

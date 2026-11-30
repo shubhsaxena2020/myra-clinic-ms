@@ -26,7 +26,11 @@ export default async function CampSheet(props: PageProps<"/print/camp/[id]">) {
       <style>{`@page { size: A4 landscape; margin: 10mm; }`}</style>
       <div className="no-print mx-auto mb-4 max-w-5xl px-4"><PrintButton label="Print sheet" /></div>
       <div className="mx-auto w-[297mm] bg-white p-8 text-[11px] text-black shadow print:shadow-none">
-        <h1 className="text-base font-bold">{clinic.name}: bone-health camp screening sheet</h1>
+        <div className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-mark.webp" alt="" className="h-10 w-10" />
+          <h1 className="text-base font-bold">{clinic.name}: bone-health camp screening sheet</h1>
+        </div>
         <p>{camp.name} · {fmtDate(camp.date)} · {camp.location}</p>
         <p className="text-[10px]">T-score: ≥ -1 normal, -1 to -2.5 osteopenia range, ≤ -2.5 osteoporosis range (screening only). Uric acid high: &gt; 7 (M), &gt; 6 (F) mg/dL. Consent: participant agrees to screening and to be contacted about results.</p>
         <table className="mt-2 w-full border-collapse">

@@ -73,8 +73,8 @@ export const DEFAULT_SETTINGS = {
     gstin: "",
     hfrId: "",
     logoText: "MYRA",
-    primaryColor: "#0f766e",
-    accentColor: "#f59e0b",
+    primaryColor: "#01285f",
+    accentColor: "#207524",
   } as ClinicProfile,
   hours: {
     days: [1, 2, 3, 4, 5, 6],

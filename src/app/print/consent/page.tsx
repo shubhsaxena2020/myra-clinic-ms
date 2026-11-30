@@ -32,7 +32,8 @@ export default async function ConsentPrint(props: PageProps<"/print/consent">) {
       </div>
       {t && (
         <div className="mx-auto w-[210mm] bg-white p-10 text-[13px] text-black shadow print:shadow-none">
-          <p className="text-center text-lg font-bold">{st.clinic.name}</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-full.webp" alt={st.clinic.name} className="mx-auto h-14 w-auto" />
           <p className="text-center text-xs">{st.clinic.address}, {st.clinic.city}</p>
           <h1 className="mt-4 text-center text-base font-bold uppercase">{t.title}</h1>
           <p className="text-center text-[11px]">Template version {t.version}</p>

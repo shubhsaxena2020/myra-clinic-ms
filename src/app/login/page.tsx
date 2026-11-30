@@ -10,12 +10,13 @@ export default async function LoginPage(props: PageProps<"/login">) {
   const sp = await props.searchParams;
   const next = typeof sp.next === "string" ? sp.next : "";
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-teal-50 via-white to-amber-50 px-4">
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-white to-emerald-50/40 px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-brand text-lg font-bold text-white">M</div>
-          <h1 className="text-xl font-semibold text-slate-900">Myra Bone Joint &amp; Spine Clinic</h1>
-          <p className="text-sm text-slate-500">Staff sign-in · Clinic management system</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-full.webp" alt="Myra Bone Joint and Spine Clinic" width={300} height={105} className="mx-auto mb-4 h-auto w-72 max-w-full" />
+          <h1 className="text-lg font-semibold text-slate-900">Staff sign-in</h1>
+          <p className="text-sm text-slate-500">Clinic management system</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <LoginForm next={next} />

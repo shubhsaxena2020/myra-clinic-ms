@@ -38,7 +38,11 @@ export default async function DaySummary(props: PageProps<"/print/day-summary">)
         <a className="text-sm underline" href={`/api/export/tally?from=${date}&to=${date}`}>Tally CSV for this day</a>
       </div>
       <div className="mx-auto w-[210mm] bg-white p-10 text-[12px] text-black shadow print:shadow-none">
-        <h1 className="text-lg font-bold">{st.clinic.name}: daily summary</h1>
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-lg font-bold">{st.clinic.name}: daily summary</h1>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-mark.webp" alt="" className="h-12 w-12" />
+        </div>
         <p className="text-xs">{fmtDate(date)} · printed {fmtDateTime(new Date())} by {user.name}</p>
         <section className="mt-4 grid grid-cols-4 gap-3">
           {[

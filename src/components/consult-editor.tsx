@@ -53,7 +53,7 @@ export function ConsultEditor({
   previous: Consult | null;
   vitals: Vitals | null;
   editable: boolean;
-  ai: { enabled: boolean; explain: boolean; consented: boolean };
+  ai: { enabled: boolean; explain: boolean; consented: boolean; unavailable?: string };
   patientLang: string;
 }) {
   const [f, setF] = useState<Consult>(consult);
@@ -106,7 +106,7 @@ export function ConsultEditor({
       <input type="hidden" name="id" value={f.id} />
       <input type="hidden" name="payload" value={payload} />
       {!editable && consult.status === "final" && <Alert tone="info">This note is signed and locked.</Alert>}
-      {ai.enabled && editable && <Dictation consultationId={f.id} onDraft={(d) => applyDraft(d)} />}
+      {ai.enabled && editable && <Dictation consultationId={f.id} unavailable={ai.unavailable} onDraft={(d) => applyDraft(d)} />}
 
       <Card>
         <CardHeader
@@ -345,7 +345,7 @@ export function ConsultEditor({
                 ))}
             </div>
           </Field>
-          {ai.explain && <ExplainForPatient diagnoses={f.diagnoses} plan={f.plan} advice={f.advice} lang={patientLang} />}
+          {ai.explain && <ExplainForPatient diagnoses={f.diagnoses} plan={f.plan} advice={f.advice} lang={patientLang} unavailable={ai.unavailable} />}
         </CardBody>
       </Card>
 
@@ -381,7 +381,7 @@ export function ConsultEditor({
 type SR = { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void; onresult: ((e: { resultIndex: number; results: ArrayLike<{ 0: { transcript: string }; isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
 
 /** Browser speech recognition -> transcript -> AI-structured DRAFT that the doctor reviews field by field. */
-function Dictation({ onDraft, consultationId }: { onDraft: (d: Draft) => void; consultationId: string }) {
+function Dictation({ onDraft, consultationId, unavailable }: { onDraft: (d: Draft) => void; consultationId: string; unavailable?: string }) {
   const [on, setOn] = useState(false);
   const [lang, setLang] = useState("en-IN");
   const [text, setText] = useState("");
@@ -447,6 +447,7 @@ function Dictation({ onDraft, consultationId }: { onDraft: (d: Draft) => void; c
     <Card className="border-violet-200">
       <CardHeader title={<span className="flex items-center gap-1.5"><Sparkles className="h-4 w-4 text-violet-600" /> Voice dictation → draft note</span>} subtitle="AI suggestion only - doctor reviews and confirms every field. Patient identifiers are not sent." />
       <CardBody className="space-y-2">
+        {unavailable && <Alert tone="warn">{unavailable} You can still dictate; the transcript can be pasted into the note.</Alert>}
         {!supported && <Alert tone="warn">Speech recognition is not supported in this browser (use Chrome/Edge). You can type or paste dictation below.</Alert>}
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant={on ? "danger" : "secondary"} onClick={toggle} disabled={!supported}>
@@ -456,7 +457,7 @@ function Dictation({ onDraft, consultationId }: { onDraft: (d: Draft) => void; c
             <option value="en-IN">English (India)</option>
             <option value="hi-IN">Hindi</option>
           </Select>
-          <Button type="button" onClick={structure} disabled={busy || text.trim().length < 10}>
+          <Button type="button" onClick={structure} disabled={busy || text.trim().length < 10 || Boolean(unavailable)} title={unavailable ?? (text.trim().length < 10 ? "Dictate or type at least 10 characters first" : "")}>
             {busy ? "Structuring…" : "Structure into draft"}
           </Button>
         </div>
@@ -488,7 +489,7 @@ function Dictation({ onDraft, consultationId }: { onDraft: (d: Draft) => void; c
   );
 }
 
-function ExplainForPatient({ diagnoses, plan, advice, lang }: { diagnoses: Diagnosis[]; plan: string; advice: string; lang: string }) {
+function ExplainForPatient({ diagnoses, plan, advice, lang, unavailable }: { diagnoses: Diagnosis[]; plan: string; advice: string; lang: string; unavailable?: string }) {
   const [out, setOut] = useState<string | null>(null);
   const [l, setL] = useState(lang === "en" ? "en" : "hi");
   const [busy, setBusy] = useState(false);
@@ -505,7 +506,8 @@ function ExplainForPatient({ diagnoses, plan, advice, lang }: { diagnoses: Diagn
           type="button"
           size="sm"
           variant="secondary"
-          disabled={busy || (!diagnoses.length && !plan)}
+          disabled={busy || (!diagnoses.length && !plan) || Boolean(unavailable)}
+          title={unavailable ?? (!diagnoses.length && !plan ? "Add a diagnosis or plan first" : "")}
           onClick={async () => {
             setBusy(true);
             setErr(null);

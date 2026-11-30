@@ -16,11 +16,11 @@ const g = globalThis as unknown as {
   __mcmsDb?: Promise<DB>;
   __mcmsMode?: "postgres" | "demo" | "demo-fallback";
   __mcmsPg?: { client: Pg; lastUsed: number };
+  __mcmsEverConnected?: boolean;
 };
 
-/** After this much idleness, verify the pooled connection before trusting it. */
-const IDLE_CHECK_MS = 4_000;
-const PING_TIMEOUT_MS = 1_500;
+/** After this much idleness the pool is replaced rather than trusted (see getDb). */
+const IDLE_RECYCLE_MS = 5_000;
 
 export const isDemoMode = () => (g.__mcmsMode ? g.__mcmsMode !== "postgres" : !appDbUrl());
 export const dbMode = () => g.__mcmsMode ?? (appDbUrl() ? "postgres" : "demo");
@@ -46,9 +46,15 @@ async function create(): Promise<DB> {
     try {
       await client`select 1`;
       g.__mcmsMode = "postgres";
+      g.__mcmsEverConnected = true;
       g.__mcmsPg = { client, lastUsed: Date.now() };
       return drizzlePg(client, { schema });
     } catch (e) {
+      // After a successful connection, never silently switch a live instance to demo data.
+      if (g.__mcmsEverConnected) {
+        await client.end({ timeout: 1 }).catch(() => {});
+        throw e;
+      }
       // Keep the app usable (clearly labelled) if the database is unreachable or was deleted.
       console.error("DATABASE_URL unreachable, falling back to demo mode:", (e as Error).name);
       await client.end({ timeout: 1 }).catch(() => {});
@@ -70,37 +76,22 @@ function connect(): Promise<DB> {
   return g.__mcmsDb;
 }
 
-async function ping(client: Pg): Promise<boolean> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const q = client`select 1`.then(() => true);
-  q.catch(() => {});
-  try {
-    return await Promise.race([q, new Promise<boolean>((r) => (timer = setTimeout(() => r(false), PING_TIMEOUT_MS)))]);
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 /**
- * Serverless instances are frozen between requests; a pooled socket can silently die while
- * frozen and the next query then hangs until a TCP timeout (we measured ~11 s navigations).
- * So after a few idle seconds we ping with a short timeout and rebuild the pool if needed.
+ * Serverless instances are frozen between requests and pooled sockets can die while frozen;
+ * a query on such a socket hangs until a TCP timeout (we measured ~10 s navigations, and a
+ * single ping is not enough because parallel queries fan out to other dead sockets). So
+ * after IDLE_RECYCLE_MS without use we replace the whole pool. A fresh connection costs
+ * ~25 ms when the function runs in the same region as the database.
  */
 export async function getDb(): Promise<DB> {
-  const db = await connect();
   const pg = g.__mcmsPg;
-  if (pg) {
-    if (Date.now() - pg.lastUsed > IDLE_CHECK_MS && !(await ping(pg.client))) {
-      console.warn("db: stale pool after idle, reconnecting");
-      pg.client.end({ timeout: 0 }).catch(() => {});
-      g.__mcmsPg = undefined;
-      g.__mcmsDb = undefined;
-      return connect();
-    }
-    pg.lastUsed = Date.now();
+  if (pg && Date.now() - pg.lastUsed > IDLE_RECYCLE_MS) {
+    pg.client.end({ timeout: 0 }).catch(() => {});
+    g.__mcmsPg = undefined;
+    g.__mcmsDb = undefined;
   }
+  const db = await connect();
+  if (g.__mcmsPg) g.__mcmsPg.lastUsed = Date.now();
   return db;
 }
 
