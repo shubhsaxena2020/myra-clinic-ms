@@ -131,3 +131,25 @@ export function PrintButton({ label = "Print" }: { label?: string }) {
     </button>
   );
 }
+
+/**
+ * Keeps the browser's connection to the site warm. Some networks (NAT/middleboxes) silently
+ * drop an idle HTTP/2 connection after ~15-20 s; the browser then reuses the dead connection
+ * and a navigation stalls ~10 s before retrying (measured, see docs/PERF.md). A tiny HEAD for a
+ * static asset every 8 s while the tab is visible prevents that; it is served by the CDN edge
+ * (no function, no database).
+ */
+export function ConnectionKeepAlive({ everyMs = 8000 }: { everyMs?: number }) {
+  useEffect(() => {
+    const ping = () => {
+      if (document.visibilityState === "visible") fetch("/brand/logo-mark.webp", { method: "HEAD", cache: "no-store" }).catch(() => {});
+    };
+    const t = setInterval(ping, everyMs);
+    document.addEventListener("visibilitychange", ping);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", ping);
+    };
+  }, [everyMs]);
+  return null;
+}

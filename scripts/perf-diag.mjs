@@ -2,7 +2,7 @@
 import { chromium } from "@playwright/test";
 const base = process.argv[2];
 const gap = Number(process.argv[3] ?? 20000);
-const b = await chromium.launch();
+const b = await chromium.launch({ args: process.env.NO_QUIC ? ["--disable-quic"] : [] });
 const p = await b.newPage();
 await p.goto(base + "/login");
 await p.getByLabel("Email").fill("admin@myra.demo");
@@ -15,7 +15,8 @@ p.on("requestfinished", async (req) => {
   const res = await req.response();
   const u = new URL(req.url());
   if (u.pathname.startsWith("/_next/static")) return;
-  log.push({ m: req.method(), path: u.pathname + (u.search.includes("_rsc") ? "?_rsc" : ""), status: res?.status(), ttfb: Math.round(t.responseStart - t.requestStart), total: Math.round(t.responseEnd), dns: Math.round(t.domainLookupEnd - t.domainLookupStart), connect: Math.round(t.connectEnd - t.connectStart), id: (await res?.allHeaders())?.["x-vercel-id"] });
+  const h = await req.allHeaders();
+  log.push({ proto: (await res?.headerValue?.(":status")) ? "h2" : "", hdr: Object.fromEntries(Object.entries(h).filter(([k]) => /next|rsc|accept$/i.test(k)).map(([k, v]) => [k, v.slice(0, 120)])), m: req.method(), path: u.pathname + (u.search.includes("_rsc") ? "?_rsc" : ""), status: res?.status(), ttfb: Math.round(t.responseStart - t.requestStart), total: Math.round(t.responseEnd), dns: Math.round(t.domainLookupEnd - t.domainLookupStart), connect: Math.round(t.connectEnd - t.connectStart), id: (await res?.allHeaders())?.["x-vercel-id"] });
 });
 for (const [label, path] of [["Reception desk", "/reception"], ["Patients", "/patients"], ["Billing", "/billing"], ["Reports", "/reports"], ["Dashboard", "/dashboard"], ["Inventory", "/inventory"]]) {
   await p.waitForTimeout(gap);

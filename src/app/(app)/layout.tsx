@@ -2,7 +2,7 @@ import { requirePage } from "@/lib/auth";
 import { can, ROLE_LABEL, type Permission } from "@/lib/permissions";
 import { getDb, isDemoMode } from "@/db";
 import { getSetting } from "@/lib/settings";
-import { SideNav, type NavItem } from "@/components/nav";
+import { ConnectionKeepAlive, SideNav, type NavItem } from "@/components/nav";
 import { logoutAction } from "@/actions/session";
 import { initials } from "@/lib/format";
 import { fmtDate, todayIST } from "@/lib/time";
@@ -35,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const items: NavItem[] = NAV.filter((n) => can(user.role, n.perm)).map((n) => ({ href: n.href, label: n.label, icon: n.icon, group: n.group }));
   return (
     <div style={{ ["--brand" as string]: clinic.primaryColor, ["--accent" as string]: clinic.accentColor }}>
+      <ConnectionKeepAlive />
       <SideNav items={items} clinicName={clinic.name} />
       <div className="lg:pl-60">
         {isDemoMode() ? (
