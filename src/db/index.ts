@@ -46,7 +46,9 @@ async function createPglite(): Promise<DB> {
 async function create(): Promise<DB> {
   const url = appDbUrl();
   if (url) {
-    const client = postgres(url, { max: Number(process.env.DB_POOL_MAX ?? 5), prepare: false, idle_timeout: 60, max_lifetime: 600, connect_timeout: 8 });
+    // max_pipeline 1: Supabase's transaction pooler (Supavisor, :6543) hangs when two queries are
+    // pipelined on one connection (found on Gaurav Classes, 2 Dec 2026).
+    const client = postgres(url, { max: Number(process.env.DB_POOL_MAX ?? 5), prepare: false, idle_timeout: 60, max_lifetime: 600, connect_timeout: 8, max_pipeline: 1 });
     try {
       const t = performance.now();
       await client`select 1`;

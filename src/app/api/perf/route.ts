@@ -28,7 +28,7 @@ export async function GET() {
   out.pooledQueryMs = pooled;
   const url = appDbUrl();
   if (url) {
-    const c = postgres(url, { max: 1, prepare: false, connect_timeout: 10 });
+    const c = postgres(url, { max: 1, max_pipeline: 1, prepare: false, connect_timeout: 10 });
     const s = performance.now();
     await c`select 1`;
     out.freshConnectFirstQueryMs = Math.round(performance.now() - s);

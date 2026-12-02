@@ -8,7 +8,7 @@ import { seed } from "../src/db/seed";
 async function main() {
   const url = migrateDbUrl();
   if (!url) throw new Error("Set MIGRATE_DATABASE_URL, POSTGRES_URL_NON_POOLING or DATABASE_URL");
-  const client = postgres(url, { max: 1, prepare: false });
+  const client = postgres(url, { max: 1, max_pipeline: 1, prepare: false });
   const db = drizzle(client, { schema });
   const res = await seed(db);
   await client.end();
