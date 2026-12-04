@@ -5,6 +5,8 @@ import { NextResponse, type NextRequest } from "next/server";
  * page, route handler and server action via requirePage/requirePerm.
  */
 export function proxy(req: NextRequest) {
+  // A NUL byte (%00) in the URL reaches Postgres as text, which rejects it (error 22021) and crashes the page.
+  if (/%00/i.test(req.url)) return new NextResponse("Bad request", { status: 400 });
   const has = req.cookies.has("mcms_session");
   if (!has) {
     const url = req.nextUrl.clone();
