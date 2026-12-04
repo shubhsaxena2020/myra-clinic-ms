@@ -87,7 +87,7 @@ After changing `src/db/schema.ts`: `npm run db:generate` (writes `drizzle/*.sql`
 - `npm test`: 52 unit tests (Vitest; services run against an in-memory Postgres).
 - `npm run test:e2e`: Playwright (desktop + Pixel 7): logins for all roles, role denials, register → token → consult → Rx → sign → print, billing, refund, day-close validation, settings, print pages, phone widths, TV display, public booking → inbox, lockout + unlock, 2FA, camp mode, merge + undo, Tally/day summary, branding, appointments at volume (virtualisation, no layout shift), AI states, plaster/OT/physio/investigations/inventory flows, reports, messages, audit.
 - Performance: `node scripts/perf-nav.mjs <url> [rounds] [gapMs]`, `scripts/perf-probe.mjs`, `scripts/perf-diag.mjs`; GitHub workflow "Perf" runs the benchmark from GitHub's network.
-- Embedding the booking form on the clinic website: `<iframe src="https://myra-clinic-ms.vercel.app/book" style="width:100%;height:640px;border:0"></iframe>`, or POST JSON `{name, phone, preferredDate?, preferredSession?, reason?}` to `/api/public/booking`.
+- Embedding the booking form on the clinic website: `<iframe src="https://myra-clinic-ms.vercel.app/book" style="width:100%;height:640px;border:0"></iframe>`, or POST JSON `{name, phone, ts, preferredDate?, preferredSession?, reason?}` (`ts` = ms timestamp when the form was shown; requests without it are dropped) to `/api/public/booking`.
 - CI (GitHub Actions) on every push: lint, typecheck, unit, migrate + seed a real Postgres 16, build, e2e.
 
 ## Security notes

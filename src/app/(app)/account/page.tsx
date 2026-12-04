@@ -5,6 +5,7 @@ import { getUser, mustEnrol2fa } from "@/lib/auth";
 import { getDb } from "@/db";
 import { userSessions, users } from "@/db/schema";
 import { otpauthUri } from "@/lib/totp";
+import { openSecret } from "@/lib/secret-box";
 import { fmtDateTime } from "@/lib/time";
 import { revokeSessionsAction } from "@/actions/session";
 import { confirmTotpAction, disableTotpAction, startTotpAction } from "@/actions/account";
@@ -25,7 +26,7 @@ export default async function AccountPage() {
     .orderBy(desc(userSessions.lastSeenAt))
     .limit(20);
   const enrol = await mustEnrol2fa(u);
-  const pending = row?.totpSecret && !row.totpEnabled ? row.totpSecret : null;
+  const pending = row?.totpSecret && !row.totpEnabled ? openSecret(row.totpSecret) : null;
   const qr = pending ? await QRCode.toDataURL(otpauthUri(pending, u.email), { margin: 1, width: 180 }) : null;
   return (
     <div className="max-w-3xl space-y-4">

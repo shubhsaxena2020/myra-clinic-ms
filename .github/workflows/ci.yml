@@ -46,6 +46,7 @@ jobs:
       - name: E2E (Playwright, demo mode)
         env:
           AUTH_SECRET: ci-only-secret-0123456789-0123456789-abcdef
+          TOTP_ENC_KEY: Y2ktb25seS10b3RwLWtleS0zMi1ieXRlcy0hISEhISE=
           E2E_BASE_URL: http://localhost:3000
           SEED_PERF: "1"
         run: |

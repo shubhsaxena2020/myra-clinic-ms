@@ -2,6 +2,7 @@ import { and, eq, isNull, lt, or } from "drizzle-orm";
 import type { DB } from "@/db";
 import { users } from "@/db/schema";
 import { matchTotpStep } from "@/lib/totp";
+import { openSecret } from "@/lib/secret-box";
 
 /**
  * Verify a TOTP code for a user and burn its time step in one atomic UPDATE, so the same code
@@ -9,7 +10,7 @@ import { matchTotpStep } from "@/lib/totp";
  */
 export async function consumeTotp(db: DB, user: { id: string; totpSecret: string | null; lastTotpStep: number | null }, code: string, at = Date.now()): Promise<boolean> {
   if (!user.totpSecret) return false;
-  const step = matchTotpStep(user.totpSecret, code, at, user.lastTotpStep);
+  const step = matchTotpStep(openSecret(user.totpSecret), code, at, user.lastTotpStep);
   if (step === null) return false;
   const won = await db
     .update(users)

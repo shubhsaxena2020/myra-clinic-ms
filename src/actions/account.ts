@@ -8,6 +8,7 @@ import { getUser, invalidateSessionCache } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { getSetting } from "@/lib/settings";
 import { newTotpSecret } from "@/lib/totp";
+import { sealSecret } from "@/lib/secret-box";
 import { consumeTotp } from "@/server/totp-use";
 import { hit, isLimited, resetRateLimit } from "@/lib/rate-limit";
 import type { ActionState } from "@/lib/action";
@@ -17,7 +18,7 @@ export async function startTotpAction(): Promise<ActionState> {
   if (!u) return { error: "Sign in again." };
   if (u.totpEnabled) return { error: "Two-step verification is already on." };
   const db = await getDb();
-  await db.update(users).set({ totpSecret: newTotpSecret(), lastTotpStep: null }).where(eq(users.id, u.id));
+  await db.update(users).set({ totpSecret: sealSecret(newTotpSecret()), lastTotpStep: null }).where(eq(users.id, u.id));
   revalidatePath("/account");
   return { ok: true };
 }

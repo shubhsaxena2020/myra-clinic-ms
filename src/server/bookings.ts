@@ -32,19 +32,25 @@ export const PublicBookingSchema = z.object({
   ts: z.coerce.number().optional().default(0),
 });
 
+export const MAX_PENDING_REQUESTS = 300;
+
 export type PublicBookingResult = "created" | "dropped";
 
 /** Creates a pending request. Spam is silently dropped so bots learn nothing. */
 export async function createBookingRequest(db: DB, raw: unknown, now = Date.now()): Promise<PublicBookingResult> {
   const v = PublicBookingSchema.parse(raw);
   if (v.company) return "dropped";
-  if (v.ts && (now - v.ts < 3000 || now - v.ts > 86_400_000)) return "dropped";
+  // The time-trap is mandatory: the /book form always sends `ts`, a client that omits it is not the form.
+  if (!v.ts || now - v.ts < 3000 || now - v.ts > 86_400_000) return "dropped";
   const since = new Date(now - 86_400_000);
   const [{ n }] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(bookingRequests)
     .where(and(eq(bookingRequests.phone, v.phone), gte(bookingRequests.createdAt, since)));
   if (n >= 3) return "dropped";
+  // Global ceiling on unhandled rows so rotating phone numbers/IPs cannot grow the table without bound.
+  const [{ pending }] = await db.select({ pending: sql<number>`count(*)::int` }).from(bookingRequests).where(eq(bookingRequests.status, "pending"));
+  if (pending >= MAX_PENDING_REQUESTS) return "dropped";
   await db.insert(bookingRequests).values({ name: v.name, phone: v.phone, preferredDate: v.preferredDate || null, preferredSession: v.preferredSession, reason: v.reason });
   return "created";
 }

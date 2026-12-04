@@ -13,16 +13,17 @@ import { can, type Permission, type Role } from "./permissions";
 export const SESSION_COOKIE = "mcms_session";
 const SESSION_HOURS = 12;
 
-function secret() {
-  const s = process.env.AUTH_SECRET;
+export function authSecretBytes(env: Record<string, string | undefined> = process.env) {
+  const s = env.AUTH_SECRET;
   if (!s || s.length < 32) {
-    if (process.env.NODE_ENV === "production" && process.env.VERCEL) {
-      throw new Error("AUTH_SECRET must be set (>= 32 chars) in production");
-    }
+    // Any production host (not only Vercel) must have a real secret; the dev fallback is never used there.
+    if (env.NODE_ENV === "production") throw new Error("AUTH_SECRET must be set (>= 32 chars) in production");
     return new TextEncoder().encode("dev-only-insecure-secret-change-me-0123456789");
   }
   return new TextEncoder().encode(s);
 }
+
+const secret = () => authSecretBytes();
 
 export type SessionUser = {
   id: string;

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { getDb } from "@/db";
 import { clientIp } from "@/lib/auth";
+import { readLimited } from "@/lib/read-limited";
 import { rateLimit } from "@/lib/rate-limit";
 import { createBookingRequest } from "@/server/bookings";
 
@@ -17,6 +18,8 @@ const CORS = {
 };
 const OK = { ok: true, message: "Thank you. The clinic will call you to confirm your appointment." };
 
+const MAX_BODY_BYTES = 4096;
+
 export function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS });
 }
@@ -26,12 +29,13 @@ export async function POST(req: Request) {
   const db = await getDb();
   const rl = await rateLimit(db, `public-booking:${ip}`, 10, 60 * 60_000);
   if (!rl.ok) return NextResponse.json({ ok: false, message: "Too many requests. Please call the clinic." }, { status: 429, headers: { ...CORS, "Retry-After": String(rl.retryAfterSec) } });
-  const len = Number(req.headers.get("content-length") ?? 0);
-  if (len > 4096) return NextResponse.json({ ok: false, message: "Request too large." }, { status: 413, headers: CORS });
+  const bytes = await readLimited(req, MAX_BODY_BYTES);
+  if (!bytes) return NextResponse.json({ ok: false, message: "Request too large." }, { status: 413, headers: CORS });
   let body: unknown;
   try {
     const ct = req.headers.get("content-type") ?? "";
-    body = ct.includes("application/json") ? await req.json() : Object.fromEntries((await req.formData()).entries());
+    const copy = new Request(req.url, { method: "POST", headers: { "content-type": ct }, body: new Uint8Array(bytes) });
+    body = ct.includes("application/json") ? await copy.json() : Object.fromEntries((await copy.formData()).entries());
   } catch {
     return NextResponse.json({ ok: false, message: "Invalid request." }, { status: 400, headers: CORS });
   }
