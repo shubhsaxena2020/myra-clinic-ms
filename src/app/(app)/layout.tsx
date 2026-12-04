@@ -6,8 +6,10 @@ import { ConnectionKeepAlive, SideNav, type NavItem } from "@/components/nav";
 import { logoutAction } from "@/actions/session";
 import { initials } from "@/lib/format";
 import { fmtDate, todayIST } from "@/lib/time";
+import { CommandPalette, type PaletteGroup } from "@/components/command-palette";
+import { quickActionsFor } from "@/lib/quick-actions";
 
-const NAV: { href: string; label: string; icon: NavItem["icon"]; perm: Permission; group: string }[] = [
+const NAV: { href: string; label: string; icon: NavItem["icon"]; perm: Permission; group: string; secondary?: boolean; pinned?: boolean }[] = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard", perm: "dashboard.view", group: "Daily" },
   { href: "/reception", label: "Reception desk", icon: "reception", perm: "appointments.manage", group: "Daily" },
   { href: "/queue", label: "My queue", icon: "queue", perm: "queue.consult", group: "Daily" },
@@ -20,19 +22,23 @@ const NAV: { href: string; label: string; icon: NavItem["icon"]; perm: Permissio
   { href: "/physio", label: "Physiotherapy", icon: "physio", perm: "clinical.view", group: "Clinical" },
   { href: "/investigations", label: "Investigations", icon: "investigations", perm: "clinical.view", group: "Clinical" },
   { href: "/inventory", label: "Inventory", icon: "inventory", perm: "inventory.view", group: "Operations" },
-  { href: "/messages", label: "WhatsApp messages", icon: "messages", perm: "ai.messages", group: "Operations" },
-  { href: "/camps", label: "Health camps", icon: "camps", perm: "patients.edit", group: "Operations" },
+  { href: "/messages", label: "WhatsApp messages", icon: "messages", perm: "ai.messages", group: "Operations", secondary: true },
+  { href: "/camps", label: "Health camps", icon: "camps", perm: "patients.edit", group: "Operations", secondary: true },
   { href: "/reports", label: "Reports", icon: "reports", perm: "reports.view", group: "Operations" },
-  { href: "/ai", label: "AI assistant", icon: "ai", perm: "ai.analytics", group: "Operations" },
-  { href: "/settings", label: "Settings", icon: "settings", perm: "settings.manage", group: "Admin" },
-  { href: "/audit", label: "Audit log", icon: "audit", perm: "audit.view", group: "Admin" },
+  { href: "/ai", label: "AI assistant", icon: "ai", perm: "ai.analytics", group: "Operations", secondary: true },
+  { href: "/settings", label: "Settings", icon: "settings", perm: "settings.manage", group: "Admin", pinned: true },
+  { href: "/audit", label: "Audit log", icon: "audit", perm: "audit.view", group: "Admin", secondary: true },
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePage();
   const db = await getDb();
   const clinic = await getSetting(db, "clinic");
-  const items: NavItem[] = NAV.filter((n) => can(user.role, n.perm)).map((n) => ({ href: n.href, label: n.label, icon: n.icon, group: n.group }));
+  const items: NavItem[] = NAV.filter((n) => can(user.role, n.perm)).map((n) => ({ href: n.href, label: n.label, icon: n.icon, group: n.group, secondary: n.secondary, pinned: n.pinned }));
+  const palette: PaletteGroup[] = [
+    { heading: "Quick actions", items: quickActionsFor(user.role).map((a) => ({ id: a.id, label: a.label, href: a.href, key: a.key })) },
+    { heading: "Go to", items: items.map((i) => ({ id: i.href, label: i.label, href: i.href })) },
+  ];
   return (
     <div style={{ ["--brand" as string]: clinic.primaryColor, ["--accent" as string]: clinic.accentColor }}>
       <ConnectionKeepAlive />
@@ -49,11 +55,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </div>
           )
         )}
-        <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 pl-16 backdrop-blur lg:pl-8">
+        <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 pl-16 lg:pl-8">
           <p className="hidden text-sm text-slate-500 sm:block">
             <span className="font-medium text-slate-900">{fmtDate(todayIST())}</span> <span className="text-xs text-slate-500">IST</span>
           </p>
           <div className="flex items-center gap-1">
+            <CommandPalette groups={palette} />
             <a href="/account" className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-50" aria-label="My account">
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white" aria-hidden>
                 {initials(user.name)}

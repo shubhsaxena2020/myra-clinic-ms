@@ -24,6 +24,7 @@ import {
   X,
   Inbox,
   Tent,
+  ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -47,12 +48,34 @@ const ICONS = {
   bookings: Inbox,
   camps: Tent,
 };
-export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group: string };
+export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group: string; secondary?: boolean; pinned?: boolean };
 
 export function SideNav({ items, clinicName }: { items: NavItem[]; clinicName: string }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const groups = [...new Set(items.map((i) => i.group))];
+  const pinned = items.filter((i) => i.pinned);
+  const more = items.filter((i) => i.secondary && !i.pinned);
+  const main = items.filter((i) => !i.secondary && !i.pinned);
+  const groups = [...new Set(main.map((i) => i.group))];
+  const isActive = (href: string) => path === href || path.startsWith(href + "/");
+  const moreActive = more.some((i) => isActive(i.href));
+  const renderItem = (i: NavItem) => {
+    const Icon = ICONS[i.icon];
+    const active = isActive(i.href);
+    return (
+      <li key={i.href}>
+        <Link
+          href={i.href}
+          aria-current={active ? "page" : undefined}
+          onClick={() => setOpen(false)}
+          className={cn("flex h-9 items-center gap-3 rounded-md px-2.5 text-[13px] text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900", active && "bg-slate-100 font-medium text-slate-900")}
+        >
+          <Icon className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+          {i.label}
+        </Link>
+      </li>
+    );
+  };
   return (
     <>
       <button
@@ -75,38 +98,26 @@ export function SideNav({ items, clinicName }: { items: NavItem[]; clinicName: s
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/logo-full.webp" alt={clinicName} width={170} height={60} className="h-11 w-auto" />
         </Link>
-        <nav aria-label="Main" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-          {groups.map((g) => (
-            <div key={g}>
-              <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{g}</p>
-              <ul className="space-y-0.5">
-                {items
-                  .filter((i) => i.group === g)
-                  .map((i) => {
-                    const Icon = ICONS[i.icon];
-                    const active = path === i.href || path.startsWith(i.href + "/");
-                    return (
-                      <li key={i.href}>
-                        <Link
-                          href={i.href}
-                          aria-current={active ? "page" : undefined}
-                          onClick={() => setOpen(false)}
-                          className={cn(
-                            "relative flex h-9 items-center gap-3 rounded-md px-2.5 text-sm text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900",
-                            active && "bg-brand/[0.07] font-semibold text-brand before:absolute before:inset-y-1.5 before:-left-3 before:w-1 before:rounded-r before:bg-accent",
-                          )}
-                        >
-                          <Icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-brand" : "text-slate-500")} aria-hidden />
-                          {i.label}
-                        </Link>
-                      </li>
-                    );
-                  })}
-              </ul>
-            </div>
-          ))}
+        <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col px-3 py-4">
+          <div className="flex-1 space-y-5 overflow-y-auto">
+            {groups.map((g) => (
+              <div key={g}>
+                <p className="px-2 pb-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-slate-600">{g}</p>
+                <ul className="space-y-0.5">{main.filter((i) => i.group === g).map(renderItem)}</ul>
+              </div>
+            ))}
+            {more.length > 0 && (
+              <details open={moreActive} className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-1 px-2 pb-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-slate-600 [&::-webkit-details-marker]:hidden">
+                  More ({more.length})
+                  <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" aria-hidden />
+                </summary>
+                <ul className="space-y-0.5">{more.map(renderItem)}</ul>
+              </details>
+            )}
+          </div>
+          {pinned.length > 0 && <ul className="shrink-0 space-y-0.5 border-t border-slate-100 pt-3">{pinned.map(renderItem)}</ul>}
         </nav>
-        <p className="shrink-0 border-t border-slate-100 px-4 py-3 text-[11px] text-slate-500">Myra Clinic MS</p>
       </aside>
     </>
   );
