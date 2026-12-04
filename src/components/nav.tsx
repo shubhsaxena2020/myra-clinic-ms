@@ -85,13 +85,13 @@ export function SideNav({ items, clinicName }: { items: NavItem[]; clinicName: s
         aria-label={open ? "Close menu" : "Open menu"}
         aria-expanded={open}
       >
-        {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
       </button>
       {open && <div className="fixed inset-0 z-30 bg-slate-900/30 lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
       <aside
         className={cn(
-          "no-print fixed inset-y-0 left-0 z-30 flex w-60 flex-col border-r border-slate-200 bg-white transition-transform lg:translate-x-0",
-          open ? "translate-x-0 shadow-xl" : "-translate-x-full",
+          "no-print fixed inset-y-0 left-0 z-30 flex w-60 flex-col border-r border-slate-200 bg-white transition-[transform,visibility] lg:translate-x-0",
+          open ? "translate-x-0 shadow-xl" : "-translate-x-full max-lg:invisible",
         )}
       >
         <Link href="/dashboard" className="flex h-16 shrink-0 items-center border-b border-slate-100 px-4 pl-14 lg:pl-4" aria-label={`${clinicName} - home`}>

@@ -41,6 +41,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ];
   return (
     <div style={{ ["--brand" as string]: clinic.primaryColor, ["--accent" as string]: clinic.accentColor }}>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-slate-900 focus:shadow">
+        Skip to main content
+      </a>
       <ConnectionKeepAlive />
       <SideNav items={items} clinicName={clinic.name} />
       <div className="lg:pl-60">
@@ -61,10 +64,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </p>
           <div className="flex items-center gap-1">
             <CommandPalette groups={palette} />
-            <a href="/account" className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-50" aria-label="My account">
+            <a href="/account" className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-50">
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white" aria-hidden>
                 {initials(user.name)}
               </span>
+              <span className="sr-only">My account:</span>
               <span className="hidden leading-tight sm:block">
                 <span className="block max-w-[200px] truncate text-sm font-medium text-slate-800" data-testid="current-user">{user.name}</span>
                 <span className="block text-xs text-slate-500" data-testid="current-role">{ROLE_LABEL[user.role]}</span>
@@ -75,7 +79,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </form>
           </div>
         </header>
-        <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main id="main" tabIndex={-1} className="mx-auto outline-none max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>
   );
