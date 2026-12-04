@@ -59,10 +59,12 @@ test("account lockout after repeated failures, admin unlock", async ({ page }) =
 
   for (let i = 0; i < 5; i++) {
     await signIn(page, staffEmail, "wrong-password-1");
-    await expect(page.getByText(/Incorrect email or password|temporarily locked/)).toBeVisible();
+    await expect(page.getByText("Incorrect email or password.")).toBeVisible();
   }
+  // Locked: the message must be identical to a wrong password (no account enumeration), even with the right password.
   await signIn(page, staffEmail, staffPass);
-  await expect(page.getByText(/temporarily locked/)).toBeVisible();
+  await expect(page.getByText("Incorrect email or password.")).toBeVisible();
+  await expect(page.getByText(/locked/i)).toHaveCount(0);
 
   await login(page, "admin");
   await page.goto("/settings?tab=users");
@@ -92,7 +94,8 @@ test("2FA enrolment, sign-in with authenticator code, sign out other devices", a
   await other.getByLabel("Authentication code").fill("000000");
   await other.getByRole("button", { name: "Verify" }).click();
   await expect(other.getByText("That code is not valid")).toBeVisible();
-  await other.getByLabel("Authentication code").fill(totp(secret));
+  // The code used to turn 2FA on is burned (replay protection); the next 30 s step is still within the accepted drift.
+  await other.getByLabel("Authentication code").fill(totp(secret, Date.now() + 30_000));
   await other.getByRole("button", { name: "Verify" }).click();
   await expect(other.getByTestId("current-role")).toHaveText("Nurse", { timeout: 45_000 });
 

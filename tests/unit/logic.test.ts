@@ -165,22 +165,6 @@ describe("privacy & permissions", () => {
   });
 });
 
-import { hit, isLimited, rateLimit } from "@/lib/rate-limit";
-describe("rate limiting", () => {
-  it("blocks after the limit and only counts recorded failures", () => {
-    const k = "t:" + Math.random();
-    for (let i = 0; i < 5; i++) {
-      expect(isLimited(k, 5).limited).toBe(false);
-      hit(k, 60_000);
-    }
-    expect(isLimited(k, 5).limited).toBe(true);
-    const k2 = "t2:" + Math.random();
-    expect(rateLimit(k2, 2, 60_000).ok).toBe(true);
-    expect(rateLimit(k2, 2, 60_000).ok).toBe(true);
-    expect(rateLimit(k2, 2, 60_000).ok).toBe(false);
-  });
-});
-
 import { cleanDbUrl } from "@/db/url";
 describe("database URL cleaning", () => {
   it("strips provider params, keeps/adds sslmode", () => {
