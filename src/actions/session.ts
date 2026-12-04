@@ -10,7 +10,8 @@ import { getDb } from "@/db";
 import { userSessions, users } from "@/db/schema";
 import { and, isNull, ne } from "drizzle-orm";
 import { getSetting } from "@/lib/settings";
-import { verifyTotp } from "@/lib/totp";
+import { consumeTotp } from "@/server/totp-use";
+import { safeNext } from "@/lib/safe-next";
 import { audit } from "@/lib/audit";
 import { clearPending2fa, clearSessionCookie, clientIp, createSessionCookie, getUser, invalidateSessionCache, readPending2fa, setPending2fa } from "@/lib/auth";
 import { hit, isLimited, resetRateLimit } from "@/lib/rate-limit";
@@ -33,21 +34,23 @@ export async function loginAction(_: ActionState, fd: FormData): Promise<ActionS
   // Only failed attempts count: 20 per IP per 10 min, 10 per account per 15 min (the DB lockout below is the primary per-account control).
   const ipKey = `login-fail-ip:${ip}`;
   const userKey = `login-fail-user:${email}`;
-  const rlIp = isLimited(ipKey, 20);
-  const rlUser = isLimited(userKey, 10);
+  const db = await getDb();
+  const rlIp = await isLimited(db, ipKey, 20);
+  const rlUser = await isLimited(db, userKey, 10);
   if (rlIp.limited || rlUser.limited) {
     return { error: `Too many failed sign-in attempts. Try again in ${Math.max(rlIp.retryAfterSec, rlUser.retryAfterSec)} seconds.` };
   }
-  const db = await getDb();
   const u = await db.query.users.findFirst({ where: eq(users.email, email) });
   const ok = await bcrypt.compare(password, u?.passwordHash ?? getDummyHash());
   if (u?.lockedUntil && u.lockedUntil.getTime() > Date.now()) {
+    // Same message as a wrong password, so lockout status does not reveal that the email exists.
+    await hit(db, ipKey, 10 * 60_000);
     await audit(db, { action: "auth.login_locked", entity: "user", entityId: u.id, ip });
-    return { error: "This account is temporarily locked after repeated failed sign-ins. Try again later or ask the admin to unlock it." };
+    return { error: "Incorrect email or password." };
   }
   if (!u || !ok || !u.active) {
-    hit(ipKey, 10 * 60_000);
-    hit(userKey, 15 * 60_000);
+    await hit(db, ipKey, 10 * 60_000);
+    await hit(db, userKey, 15 * 60_000);
     if (u) {
       const sec = await getSetting(db, "security");
       const fails = u.failedLogins + 1;
@@ -58,10 +61,9 @@ export async function loginAction(_: ActionState, fd: FormData): Promise<ActionS
     await audit(db, { action: "auth.login_failed", entity: "user", entityId: u?.id ?? "", ip });
     return { error: "Incorrect email or password." };
   }
-  resetRateLimit(userKey);
+  await resetRateLimit(db, userKey);
   if (u.failedLogins || u.lockedUntil) await db.update(users).set({ failedLogins: 0, lockedUntil: null }).where(eq(users.id, u.id));
-  const next = String(fd.get("next") ?? "");
-  const dest = next.startsWith("/") && !next.startsWith("//") ? next : u.role === "doctor" ? "/queue" : u.role === "receptionist" ? "/reception" : "/dashboard";
+  const dest = safeNext(fd.get("next"), u.role === "doctor" ? "/queue" : u.role === "receptionist" ? "/reception" : "/dashboard");
   if (u.totpEnabled && u.totpSecret) {
     await setPending2fa(u.id);
     redirect(`/login/2fa?next=${encodeURIComponent(dest)}`);
@@ -77,11 +79,11 @@ export async function verify2faAction(_: ActionState, fd: FormData): Promise<Act
   if (!uid) return { error: "Your sign-in expired. Please enter your password again." };
   const ip = await clientIp();
   const key = `2fa-fail:${uid}`;
-  if (isLimited(key, 5).limited) return { error: "Too many wrong codes. Sign in again in a few minutes." };
   const db = await getDb();
+  if ((await isLimited(db, key, 5)).limited) return { error: "Too many wrong codes. Sign in again in a few minutes." };
   const u = await db.query.users.findFirst({ where: eq(users.id, uid) });
-  if (!u || !u.active || !u.totpSecret || !verifyTotp(u.totpSecret, String(fd.get("code") ?? ""))) {
-    hit(key, 10 * 60_000);
+  if (!u || !u.active || !(await consumeTotp(db, u, String(fd.get("code") ?? "")))) {
+    await hit(db, key, 10 * 60_000);
     await audit(db, { action: "auth.2fa_failed", entity: "user", entityId: uid, ip });
     return { error: "That code is not valid. Check the time on your phone and try again." };
   }
@@ -89,8 +91,7 @@ export async function verify2faAction(_: ActionState, fd: FormData): Promise<Act
   const h = await headers();
   await createSessionCookie(u, { ip, userAgent: h.get("user-agent") ?? "" });
   await audit(db, { userId: u.id, userName: u.name, action: "auth.login", entity: "user", entityId: u.id, ip, details: { mfa: true } });
-  const next = String(fd.get("next") ?? "");
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
+  redirect(safeNext(fd.get("next"), "/dashboard"));
 }
 
 export async function logoutAction() {

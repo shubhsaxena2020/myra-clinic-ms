@@ -182,7 +182,18 @@ export async function requirePerm(perm: Permission): Promise<SessionUser> {
   return u;
 }
 
+/**
+ * Client IP for rate limiting and audit. `x-forwarded-for` is attacker-controlled everywhere except
+ * behind Vercel's edge, which overwrites it, so it is trusted only when VERCEL is set (and then the
+ * rightmost hop is used). Elsewhere every caller shares the "unknown" bucket (strict, not spoofable).
+ */
+export function ipFromHeaders(get: (name: string) => string | null, env: Record<string, string | undefined> = process.env): string {
+  if (!env.VERCEL) return "unknown";
+  const hops = (get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  return hops[hops.length - 1] ?? get("x-real-ip")?.trim() ?? "unknown";
+}
+
 export async function clientIp(): Promise<string> {
   const h = await headers();
-  return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "unknown").trim();
+  return ipFromHeaders((n) => h.get(n));
 }

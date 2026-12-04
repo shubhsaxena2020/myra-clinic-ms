@@ -238,9 +238,9 @@ export async function saveUserAction(_: ActionState, fd: FormData): Promise<Acti
       if (!vals.active) patch.sessionVersion = sql`${s.users.sessionVersion} + 1` as unknown as number;
       if (unlock) {
         Object.assign(patch, { failedLogins: 0, lockedUntil: null });
-        resetRateLimit(`login-fail-user:${vals.email}`);
+        await resetRateLimit(db, `login-fail-user:${vals.email}`);
       }
-      if (reset2fa) Object.assign(patch, { totpEnabled: false, totpSecret: null });
+      if (reset2fa) Object.assign(patch, { totpEnabled: false, totpSecret: null, lastTotpStep: null });
       await db.update(s.users).set(patch).where(eq(s.users.id, id));
     } else {
       if (!password) throw new UserError("Set an initial password for the new user.");

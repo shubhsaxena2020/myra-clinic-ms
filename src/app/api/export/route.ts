@@ -28,9 +28,9 @@ const TABLES = {
 export async function GET(req: Request) {
   const user = await getUser();
   if (!user || !can(user.role, "export.data")) return NextResponse.json({ error: "Not allowed" }, { status: 403 });
-  if (!rateLimit(`export:${user.id}`, 10, 60_000).ok) return NextResponse.json({ error: "Too many exports" }, { status: 429 });
-  const table = new URL(req.url).searchParams.get("table") ?? "";
   const db = await getDb();
+  if (!(await rateLimit(db, `export:${user.id}`, 10, 60_000)).ok) return NextResponse.json({ error: "Too many exports" }, { status: 429 });
+  const table = new URL(req.url).searchParams.get("table") ?? "";
   const stamp = todayIST();
   if (table === "backup") {
     const out: Record<string, unknown[]> = {};

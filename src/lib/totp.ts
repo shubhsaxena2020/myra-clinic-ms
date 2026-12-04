@@ -64,6 +64,23 @@ export function verifyTotp(secret: string, code: string, at = Date.now()): boole
   return false;
 }
 
+/**
+ * Like verifyTotp, but returns the matched time step (so callers can remember it and reject replays
+ * of an already-used code), or null if the code is wrong. Pass `lastStep` to refuse any step <= it.
+ */
+export function matchTotpStep(secret: string, code: string, at = Date.now(), lastStep: number | null = null): number | null {
+  const c = code.replace(/\s/g, "");
+  if (!/^\d{6}$/.test(c)) return null;
+  const step = Math.floor(at / 30_000);
+  let found: number | null = null;
+  for (const d of [-1, 0, 1]) {
+    const exp = Buffer.from(hotp(secret, step + d));
+    if (timingSafeEqual(exp, Buffer.from(c)) && found === null) found = step + d;
+  }
+  if (found === null || (lastStep !== null && found <= lastStep)) return null;
+  return found;
+}
+
 export function otpauthUri(secret: string, account: string, issuer = "Myra Clinic MS") {
   return `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(account)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 }

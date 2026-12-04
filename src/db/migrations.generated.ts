@@ -123,5 +123,12 @@ export const migrations: { tag: string; statements: string[] }[] = [
       "ALTER TABLE \"patient_merges\" ADD CONSTRAINT \"patient_merges_merged_by_users_id_fk\" FOREIGN KEY (\"merged_by\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;",
       "ALTER TABLE \"user_sessions\" ADD CONSTRAINT \"user_sessions_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;"
     ]
+  },
+  {
+    "tag": "0003_security_hardening",
+    "statements": [
+      "CREATE TABLE \"rate_limits\" (\n\t\"key\" text PRIMARY KEY NOT NULL,\n\t\"count\" integer DEFAULT 0 NOT NULL,\n\t\"reset_at\" timestamp with time zone NOT NULL\n);",
+      "ALTER TABLE \"users\" ADD COLUMN \"last_totp_step\" integer;"
+    ]
   }
 ];

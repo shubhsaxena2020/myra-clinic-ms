@@ -73,9 +73,18 @@ export const users = pgTable("users", {
   sessionVersion: integer("session_version").notNull().default(1),
   totpSecret: text("totp_secret"),
   totpEnabled: boolean("totp_enabled").notNull().default(false),
+  /** Last accepted TOTP time step (replay protection: a step is accepted at most once). */
+  lastTotpStep: integer("last_totp_step"),
   failedLogins: integer("failed_logins").notNull().default(0),
   lockedUntil: ts("locked_until"),
   createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/** Shared (cross-instance) fixed-window rate limit counters: login, 2FA, public booking, AI, uploads, exports. */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull().default(0),
+  resetAt: ts("reset_at").notNull(),
 });
 
 /** Atomic counters for UHID, daily tokens, invoice/receipt/rx numbers. */
