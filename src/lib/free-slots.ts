@@ -8,7 +8,7 @@ export function slotTimes(sessions: { start: string; end: string }[], step: numb
     const [eh, em] = ss.end.split(":").map(Number);
     for (let m = sh * 60 + sm; m < eh * 60 + em; m += step) out.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
   }
-  return out;
+  return [...new Set(out)].sort();
 }
 
 /** Bookable timed slots still ahead of `now` today, summed over the doctors who are working. Cancelled and no-show bookings free their slot, as in bookAppointment. */

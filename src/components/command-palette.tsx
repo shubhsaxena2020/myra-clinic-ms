@@ -2,11 +2,13 @@
 
 import { Command } from "cmdk";
 import { Search } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export type PaletteItem = { id: string; label: string; href: string; key?: string };
 export type PaletteGroup = { heading: string; items: PaletteItem[] };
+
+const focusMain = () => requestAnimationFrame(() => document.getElementById("main")?.focus({ preventScroll: true }));
 
 /** Ctrl/⌘+K command palette (cmdk). Groups are built on the server from the user's role, so it never offers a page the role cannot open. */
 export function CommandPalette({ groups }: { groups: PaletteGroup[] }) {
@@ -14,17 +16,28 @@ export function CommandPalette({ groups }: { groups: PaletteGroup[] }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const returnTo = useRef<HTMLElement | null>(null);
+  const navigating = useRef(false);
+  const pathname = usePathname();
 
-  // Remember what had focus when the palette opened and give it back on close.
+  // Remember what had focus when the palette opened and give it back on close (Escape, toggle). After choosing a page the user is going elsewhere, so focus goes to #main instead (below).
   useEffect(() => {
     if (open) {
+      navigating.current = false;
       returnTo.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
       return;
     }
     const el = returnTo.current;
     returnTo.current = null;
+    if (navigating.current) return;
     if (el?.isConnected) requestAnimationFrame(() => el.focus());
   }, [open]);
+
+  // A route change started from the palette lands keyboard focus on the new page's main region.
+  useEffect(() => {
+    if (!navigating.current) return;
+    navigating.current = false;
+    focusMain();
+  }, [pathname]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -41,9 +54,18 @@ export function CommandPalette({ groups }: { groups: PaletteGroup[] }) {
     (href: string) => {
       setOpen(false);
       setQ("");
+      if (href.split(/[?#]/)[0] === pathname) {
+        // Same route (only the query changes): no pathname change will follow.
+        navigating.current = false;
+        returnTo.current = null;
+        router.push(href);
+        focusMain();
+        return;
+      }
+      navigating.current = true;
       router.push(href);
     },
-    [router],
+    [router, pathname],
   );
 
   const onKeyDown = (e: React.KeyboardEvent) => {

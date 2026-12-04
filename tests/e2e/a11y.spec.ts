@@ -53,6 +53,29 @@ test.describe("dashboard keyboard flows", () => {
     await page.waitForURL(/\/(patients|appointments|billing)/);
   });
 
+  test("choosing a palette page moves focus to #main, not back to the header trigger", async ({ page }) => {
+    await login(page, "admin");
+    await page.goto("/dashboard");
+    const trigger = page.getByRole("button", { name: /command palette/ });
+    await trigger.focus();
+    await page.keyboard.press("Control+k");
+    const dialog = page.getByRole("dialog", { name: "Command palette" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("combobox").fill("Patients");
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeHidden();
+    await page.waitForURL(/\/patients/);
+    await expect(page.locator("#main")).toBeFocused();
+    await expect(trigger).not.toBeFocused();
+    // Escape still gives focus back to the trigger afterwards.
+    await trigger.focus();
+    await page.keyboard.press("Control+k");
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+
   test("collapsed sections toggle with Enter and Space and expose expanded state", async ({ page }) => {
     await login(page, "admin");
     await page.goto("/dashboard");
@@ -68,19 +91,31 @@ test.describe("dashboard keyboard flows", () => {
     await expect(fold).toHaveAttribute("open", "");
   });
 
-  test("sidebar More opens by keyboard and Tab never traps", async ({ page }) => {
+  test("sidebar More opens by keyboard and Tab leaves the sidebar (no trap)", async ({ page }) => {
     await login(page, "admin");
     await page.goto("/dashboard");
-    const summary = page.locator('nav[aria-label="Main"] details summary');
+    const nav = page.locator('nav[aria-label="Main"]');
+    const summary = nav.locator("details summary");
     await summary.focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator('nav[aria-label="Main"] details')).toHaveAttribute("open", "");
-    const seen = new Set<string>();
-    for (let i = 0; i < 80; i++) {
+    await expect(nav.locator("details")).toHaveAttribute("open", "");
+    const inNav = () => page.evaluate(() => !!document.activeElement?.closest('nav[aria-label="Main"]'));
+    expect(await inNav()).toBe(true);
+    let left = false;
+    for (let i = 0; i < 60 && !left; i++) {
       await page.keyboard.press("Tab");
-      seen.add(await page.evaluate(() => `${document.activeElement?.tagName}:${document.activeElement?.textContent?.trim().slice(0, 20)}:${(document.activeElement as HTMLAnchorElement)?.href ?? ""}`));
+      left = !(await inNav());
     }
-    expect(seen.size).toBeGreaterThan(10);
+    expect(left, "Tab never left the sidebar nav").toBe(true);
+    // Focus is on a real page element now, not the document body.
+    expect(await page.evaluate(() => document.activeElement !== document.body && !document.activeElement?.closest('nav[aria-label="Main"]'))).toBe(true);
+    // And Shift+Tab walks back into the sidebar.
+    let back = false;
+    for (let i = 0; i < 20 && !back; i++) {
+      await page.keyboard.press("Shift+Tab");
+      back = await inNav();
+    }
+    expect(back, "Shift+Tab never returned to the sidebar").toBe(true);
   });
 
   test("focus is visible on tabbed controls", async ({ page }) => {
@@ -88,11 +123,13 @@ test.describe("dashboard keyboard flows", () => {
     await page.goto("/dashboard");
     await page.keyboard.press("Tab");
     for (let i = 0; i < 8; i++) {
-      const outline = await page.evaluate(() => {
+      const ring = await page.evaluate(() => {
         const cs = getComputedStyle(document.activeElement as Element);
-        return `${cs.outlineStyle}|${cs.outlineWidth}`;
+        const outline = cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0;
+        const shadow = cs.boxShadow !== "none" && /\d+px/.test(cs.boxShadow.replace(/rgba?\([^)]*\)/g, ""));
+        return { outline, shadow, el: `${document.activeElement?.tagName}:${document.activeElement?.textContent?.trim().slice(0, 20)}` };
       });
-      expect(outline).not.toMatch(/^none|\|0px/);
+      expect(ring.outline || ring.shadow, `no outline or box-shadow ring on ${ring.el}`).toBe(true);
       await page.keyboard.press("Tab");
     }
   });
@@ -251,22 +288,51 @@ test.describe("forms: labels, announced errors, focus", () => {
 });
 
 test.describe("primary CTA stake", () => {
-  test("billing: stake is in the accessible name, visible only on hover, and the name contains the visible text", async ({ page }) => {
+  // Seed our own unpaid invoice so the stake never depends on demo data.
+  async function seedUnpaidInvoice(page: import("@playwright/test").Page) {
     await login(page, "billing");
+    await page.goto("/billing/new");
+    await page.getByLabel("Search patient").fill("DEMO-0010");
+    await page.locator("#patient-hits").getByRole("option").first().click();
+    await page.locator('input[name="payNow"]').fill("0");
+    await page.locator('select[name="serviceId"]').selectOption({ label: "Consultation - follow-up - ₹300" });
+    await page.getByTestId("create-invoice").click();
+    await page.waitForURL(/\/billing\/[0-9a-f-]{36}$/);
+    await expect(page.getByTestId("invoice-status")).toHaveText(/unpaid|partial/);
+  }
+
+  test("billing @ 1440: stake is in the accessible name, visible only on hover, and the name contains the visible text", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedUnpaidInvoice(page);
     await page.goto("/dashboard");
     const cta = page.getByTestId("primary-cta");
     const stake = page.getByTestId("primary-cta-stake");
     await expect(cta).toHaveAccessibleName(/^New invoice · .*pending dues$/);
     expect((await stake.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
+    await expect(page.getByTestId("primary-cta-caption")).toBeHidden();
     await cta.hover();
     await expect(stake).toHaveText(/pending dues$/);
-    expect((await stake.boundingBox())?.width ?? 0).toBeGreaterThan(20);
+    await expect.poll(async () => (await stake.boundingBox())?.width ?? 0).toBeGreaterThan(20);
+    expect(await cta.innerText()).toContain("New invoice");
+  });
+
+  test("billing @ 390: stake is shown as a caption without hover and the link name is not doubled", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedUnpaidInvoice(page);
+    await page.goto("/dashboard");
+    const cta = page.getByTestId("primary-cta");
+    const caption = page.getByTestId("primary-cta-caption");
+    await expect(caption).toBeVisible();
+    await expect(caption).toHaveText(/pending dues$/);
+    await expect(cta).toHaveAccessibleName(/^New invoice · [^·]*pending dues$/);
+    expect((await page.getByTestId("primary-cta-stake").boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
   });
 
   test("physio has no stake: CTA unchanged", async ({ page }) => {
     await login(page, "physio");
     await page.goto("/dashboard");
-    const cta = page.getByTestId("primary-cta");
+    await expect(page.getByTestId("primary-cta")).toBeVisible();
     await expect(page.getByTestId("primary-cta-stake")).toHaveCount(0);
+    await expect(page.getByTestId("primary-cta-caption")).toHaveCount(0);
   });
 });

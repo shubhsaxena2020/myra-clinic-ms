@@ -4,8 +4,10 @@ import { createTestDb, type DB } from "@/db";
 import * as s from "@/db/schema";
 import { DEMO_IDS } from "@/db/seed";
 import { createPatient } from "@/server/patients";
-import { bookAppointment, transition, walkIn } from "@/server/queue";
+import { bookAppointment, heldSlots, transition, walkIn } from "@/server/queue";
 import { createInvoice, recordPayment, refundPayment } from "@/server/billing";
+import { queueFor } from "@/server/queries";
+import { freeSlotsLeft } from "@/lib/free-slots";
 import { addDays, todayIST } from "@/lib/time";
 import { putSetting } from "@/lib/settings";
 
@@ -68,6 +70,30 @@ describe("queue", () => {
     await expect(bookAppointment(db, { patientId: p.id, doctorId: DEMO_IDS.drRaj, date, time: "12:15", visitType: "new", source: "phone", priority: "normal" }, null, null)).rejects.toThrow(/already booked/);
     await expect(bookAppointment(db, { patientId: p.id, doctorId: DEMO_IDS.drRaj, date: addDays(todayIST(), -1), visitType: "new", source: "phone", priority: "normal" }, null, null)).rejects.toThrow(/past/);
     await expect(bookAppointment(db, { patientId: p.id, doctorId: DEMO_IDS.nurse, date, visitType: "new", source: "phone", priority: "normal" }, null, null)).rejects.toThrow(/doctor/);
+  });
+});
+
+describe("held slots vs soft-deleted patients", () => {
+  it("a soft-deleted patient's booking still holds the slot: heldSlots agrees with bookAppointment, queueFor does not", async () => {
+    const p = await createPatient(db, { name: "Deleted Holder", gender: "M", ageYears: "44", phone: "9000012377" }, null, null);
+    const q = await createPatient(db, { name: "Other Booker", gender: "F", ageYears: "35", phone: "9000012378" }, null, null);
+    const date = addDays(todayIST(), 3);
+    const a = await bookAppointment(db, { patientId: p.id, doctorId: DEMO_IDS.drRaj, date, time: "13:30", visitType: "new", source: "phone", priority: "normal" }, null, null);
+    await db.update(s.patients).set({ deletedAt: new Date() }).where(eq(s.patients.id, p.id));
+    // the old source of the count drops the row...
+    expect((await queueFor(db, date)).some((r) => r.a.id === a.id)).toBe(false);
+    // ...bookAppointment still refuses the slot...
+    await expect(bookAppointment(db, { patientId: q.id, doctorId: DEMO_IDS.drRaj, date, time: "13:30", visitType: "new", source: "phone", priority: "normal" }, null, null)).rejects.toThrow(/already booked/);
+    // ...so the free-slot count must keep it taken.
+    const held = await heldSlots(db, date);
+    expect(held.some((h) => h.doctorId === DEMO_IDS.drRaj && h.time?.slice(0, 5) === "13:30")).toBe(true);
+    const hours = { days: [0, 1, 2, 3, 4, 5, 6], sessions: [{ name: "M", start: "13:00", end: "14:00", maxTokens: 20 }], slotMinutes: 15 };
+    const args = { date, now: "00:00", hours, leaves: [], doctorIds: [DEMO_IDS.drRaj] };
+    expect(freeSlotsLeft({ ...args, booked: held })).toBe(3);
+    expect(freeSlotsLeft({ ...args, booked: [] })).toBe(4);
+    // cancelling frees it again
+    await db.update(s.appointments).set({ status: "cancelled" }).where(eq(s.appointments.id, a.id));
+    expect((await heldSlots(db, date)).some((h) => h.time?.slice(0, 5) === "13:30" && h.doctorId === DEMO_IDS.drRaj)).toBe(false);
   });
 });
 

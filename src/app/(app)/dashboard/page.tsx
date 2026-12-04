@@ -8,6 +8,7 @@ import { addDays, fmtDate, istTime, minutesBetween, todayIST } from "@/lib/time"
 import { fmtINR } from "@/lib/format";
 import { dayTotals } from "@/server/billing";
 import { listDoctors, queueFor } from "@/server/queries";
+import { heldSlots } from "@/server/queue";
 import { getAllSettings } from "@/lib/settings";
 import { freeSlotsLeft } from "@/lib/free-slots";
 import { AutoRefresh } from "@/components/nav";
@@ -67,8 +68,8 @@ export default async function Dashboard() {
   // Stake shown on the CTA's hover: only where a real number already exists. Physio and other CTAs have none.
   let stake: string | undefined;
   if (primary?.id === "new-appointment") {
-    const [doctors, st] = await Promise.all([listDoctors(db), getAllSettings(db)]);
-    const n = freeSlotsLeft({ date: today, now: istTime(), hours: st.hours, leaves: st.leaves, doctorIds: doctors.map((d) => d.id), booked: queue.map((r) => ({ doctorId: r.a.doctorId, time: r.a.time, status: r.a.status })) });
+    const [doctors, st, held] = await Promise.all([listDoctors(db), getAllSettings(db), heldSlots(db, today)]);
+    const n = freeSlotsLeft({ date: today, now: istTime(), hours: st.hours, leaves: st.leaves, doctorIds: doctors.map((d) => d.id), booked: held });
     if (n > 0) stake = `${n} slot${n === 1 ? "" : "s"} free today`;
   } else if (primary?.id === "new-invoice" && showMoney) {
     const [{ dues }] = await db.select({ dues: sql<number>`coalesce(sum(${s.invoices.total} - (${s.invoices.paid} - ${s.invoices.refunded})),0)::float` }).from(s.invoices).where(sql`${s.invoices.status} IN ('unpaid','partial')`);
