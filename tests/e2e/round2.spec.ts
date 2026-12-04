@@ -26,6 +26,12 @@ test("public booking form -> reception inbox -> accept into appointment", async 
   expect(bad.status()).toBe(400);
   expect(JSON.stringify(await bad.json())).not.toContain("12");
 
+  // #13: an oversized body is refused (also without Content-Length trust), and a request without the time-trap ts is accepted-looking but dropped.
+  const big = await request.post("/api/public/booking", { data: { name: "Big", phone: "9000077772", reason: "x".repeat(6000), ts: Date.now() - 10_000 } });
+  expect(big.status()).toBe(413);
+  const noTs = await request.post("/api/public/booking", { data: { name: "No Ts Bot", phone: "9000077773" } });
+  expect(noTs.ok()).toBeTruthy();
+
   // Real visitor through the embeddable form (no login).
   await page.context().clearCookies();
   await page.goto("/book");
