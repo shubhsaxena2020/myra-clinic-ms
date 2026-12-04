@@ -18,5 +18,7 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|book|brand/|icon.png|apple-icon.png|api/public|api/health|_next/static|_next/image|favicon.ico|robots.txt).*)"],
+  // Must stay a literal (Next reads it statically). Exempt only the exact public paths (and their
+  // sub-paths), not any path that merely starts with the same letters (e.g. /bookings, /login-audit).
+  matcher: ["/((?!(?:login|book|api/health|_next/image|icon[.]png|apple-icon[.]png|favicon[.]ico|robots[.]txt)(?:/|$)|(?:brand|api/public|_next/static)/).*)"],
 };
