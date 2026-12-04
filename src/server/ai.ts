@@ -1,6 +1,6 @@
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { DB } from "@/db";
 import { aiInteractions } from "@/db/schema";
 
@@ -65,9 +65,10 @@ export async function runAi<T>(
   }
 }
 
-export async function setDecision(db: DB, id: string, userId: string, decision: "accepted" | "edited" | "rejected") {
-  await db.update(aiInteractions).set({ decision }).where(eq(aiInteractions.id, id));
-  return userId;
+/** Records the user's accept/edit/reject on an AI draft. Only the user who triggered the call may set it. Returns true if a row was updated. */
+export async function setDecision(db: DB, id: string, userId: string, decision: "accepted" | "edited" | "rejected"): Promise<boolean> {
+  const rows = await db.update(aiInteractions).set({ decision }).where(and(eq(aiInteractions.id, id), eq(aiInteractions.userId, userId))).returning({ id: aiInteractions.id });
+  return rows.length === 1;
 }
 
 export const StructureSchema = z.object({

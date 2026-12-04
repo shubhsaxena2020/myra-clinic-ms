@@ -345,7 +345,7 @@ export function ConsultEditor({
                 ))}
             </div>
           </Field>
-          {ai.explain && <ExplainForPatient diagnoses={f.diagnoses} plan={f.plan} advice={f.advice} lang={patientLang} unavailable={ai.unavailable} />}
+          {ai.explain && <ExplainForPatient consultationId={f.id} diagnoses={f.diagnoses} plan={f.plan} advice={f.advice} lang={patientLang} unavailable={ai.unavailable} />}
         </CardBody>
       </Card>
 
@@ -489,7 +489,7 @@ function Dictation({ onDraft, consultationId, unavailable }: { onDraft: (d: Draf
   );
 }
 
-function ExplainForPatient({ diagnoses, plan, advice, lang, unavailable }: { diagnoses: Diagnosis[]; plan: string; advice: string; lang: string; unavailable?: string }) {
+function ExplainForPatient({ consultationId, diagnoses, plan, advice, lang, unavailable }: { consultationId: string; diagnoses: Diagnosis[]; plan: string; advice: string; lang: string; unavailable?: string }) {
   const [out, setOut] = useState<string | null>(null);
   const [l, setL] = useState(lang === "en" ? "en" : "hi");
   const [busy, setBusy] = useState(false);
@@ -512,7 +512,7 @@ function ExplainForPatient({ diagnoses, plan, advice, lang, unavailable }: { dia
             setBusy(true);
             setErr(null);
             try {
-              const r = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ feature: "explain", lang: l, diagnoses: diagnoses.map((d) => d.name), plan, advice }) });
+              const r = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ feature: "explain", consultationId, lang: l, diagnoses: diagnoses.map((d) => d.name), plan, advice }) });
               const j = await r.json();
               if (!r.ok) setErr(j.error);
               else setOut(j.text);
