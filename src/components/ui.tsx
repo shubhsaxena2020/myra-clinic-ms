@@ -11,8 +11,8 @@ const btnVariants = {
   secondary: "bg-white text-slate-800 border border-slate-300 hover:bg-slate-50",
   ghost: "text-slate-700 hover:bg-slate-100",
   danger: "bg-red-600 text-white hover:bg-red-700",
-  success: "bg-emerald-600 text-white hover:bg-emerald-700",
-  warning: "bg-amber-500 text-white hover:bg-amber-600",
+  success: "bg-emerald-700 text-white hover:bg-emerald-800",
+  warning: "bg-amber-700 text-white hover:bg-amber-800",
 };
 const btnSizes = { sm: "h-8 px-2.5 text-xs", md: "h-9 px-3.5", lg: "h-11 px-5 text-base" };
 export type BtnVariant = keyof typeof btnVariants;
@@ -133,7 +133,7 @@ export function EmptyState({ title, hint, action }: { title: string; hint?: stri
 
 export function Table({ className, ...p }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0}>
       <table className={cn("w-full text-left text-sm", className)} {...p} />
     </div>
   );

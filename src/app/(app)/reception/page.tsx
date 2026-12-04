@@ -105,7 +105,7 @@ export default async function ReceptionPage(props: PageProps<"/reception">) {
       </Card>
 
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-slate-500">Doctor:</span>
+        <span className="text-slate-600">Doctor:</span>
         <Link prefetch={false} href="/reception" className={`rounded-full px-3 py-1 ${!doctorFilter ? "bg-brand text-white" : "bg-white border border-slate-300"}`}>All</Link>
         {doctors.map((d) => (
           <Link prefetch={false} key={d.id} href={`/reception?doctor=${d.id}`} className={`rounded-full px-3 py-1 ${doctorFilter === d.id ? "bg-brand text-white" : "bg-white border border-slate-300"}`}>
@@ -207,7 +207,7 @@ export default async function ReceptionPage(props: PageProps<"/reception">) {
           </ul>
         </details>
       )}
-      <p className="mt-6 text-xs text-slate-500">Last refreshed {istTime(now)} IST</p>
+      <p className="mt-6 text-xs text-slate-600">Last refreshed {istTime(now)} IST</p>
     </div>
   );
 }

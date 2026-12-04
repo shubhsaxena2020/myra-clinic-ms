@@ -31,7 +31,7 @@ export default async function DisplayPage() {
           return (
             <section key={d.id} className="rounded-2xl bg-slate-900 p-6" aria-label={d.name}>
               <h2 className="text-2xl font-semibold">{d.name}</h2>
-              <p className="text-sm text-slate-500">{d.department}</p>
+              <p className="text-sm text-slate-400">{d.department}</p>
               <div className="mt-4 flex items-center gap-6">
                 <div>
                   <p className="text-sm uppercase tracking-wide text-teal-300">Now serving</p>
@@ -46,7 +46,7 @@ export default async function DisplayPage() {
           );
         })}
       </div>
-      <p className="mt-8 text-center text-slate-500">Please wait for your token number to be called</p>
+      <p className="mt-8 text-center text-slate-400">Please wait for your token number to be called</p>
     </main>
   );
 }

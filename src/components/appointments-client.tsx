@@ -229,7 +229,7 @@ export function ApptList({
                 <span className="hidden items-center gap-1 md:flex">
                   {canManage && r.status === "scheduled" && isToday && <InlineAction action={transitionAction} fields={{ id: r.id, to: "checked_in" }} label="Check in" variant="primary" />}
                   {r.status === "scheduled" && (
-                    <a className={buttonClass("secondary", "sm", "text-emerald-700")} href={r.waLink} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp reminder to ${r.patientName}`}>
+                    <a className={buttonClass("secondary", "sm", "text-emerald-700")} href={r.waLink} target="_blank" rel="noopener noreferrer" aria-label={`Remind ${r.patientName} on WhatsApp`}>
                       <MessageCircle className="h-3.5 w-3.5" /> Remind
                     </a>
                   )}

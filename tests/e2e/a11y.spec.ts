@@ -110,7 +110,162 @@ test.describe("dashboard keyboard flows", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await login(page, "admin");
     await page.goto("/dashboard");
+    await page.locator("main details summary svg").first().waitFor();
     const d = await page.evaluate(() => getComputedStyle(document.querySelector("main details summary svg")!).transitionDuration);
     expect(parseFloat(d)).toBeLessThan(0.01);
+  });
+});
+
+// ---- every other page, per role (r5) ----
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const STATIC_PAGES = ["/dashboard", "/patients", "/patients/new", "/appointments", "/appointments?view=week", "/reception", "/queue", "/billing", "/billing?view=dues", "/billing/new", "/billing/day-close", "/inventory", "/reports", "/settings", "/account", "/audit", "/ai", "/messages", "/bookings", "/camps", "/casts", "/investigations", "/physio", "/surgeries", "/display", "/print/day-summary"];
+
+async function scan(page: import("@playwright/test").Page, path: string) {
+  await page.goto(path);
+  await page.waitForLoadState("load");
+  await page.locator("h1, main").first().waitFor({ timeout: 15_000 }).catch(() => {});
+  await page.waitForTimeout(250);
+  const url = new URL(page.url());
+  const landed = url.pathname + url.search;
+  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  return { landed, bad: bad.map((v) => `${path} -> ${landed}: ${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(" ")).slice(0, 4).join(" | ")}`) };
+}
+
+test.describe("all staff pages (axe)", () => {
+  test.describe.configure({ timeout: 600_000 });
+  let dynamic: string[] = [];
+
+  test.beforeAll(async ({ browser }) => {
+    const page = await browser.newPage();
+    await login(page, "admin");
+    const first = async (list: string, re: RegExp) => {
+      await page.goto(list);
+      const hrefs = await page.locator("main a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
+      return hrefs.find((h) => re.test(h));
+    };
+    const found: (string | undefined)[] = [];
+    const patient = await first("/patients", /^\/patients\/[0-9a-f-]{36}$/i);
+    found.push(patient, patient && `${patient}/edit`, await first("/billing", /^\/billing\/[0-9a-f-]{36}$/i), await first("/camps", /^\/camps\/[0-9a-f-]{36}$/i));
+    const ids = await page.locator("main a[href^='/patients/']").evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href") ?? ""))].filter((h) => /^\/patients\/[0-9a-f-]{36}$/i.test(h)).slice(0, 12));
+    for (const h of ids) {
+      await page.goto(h);
+      const hs = await page.locator("main a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
+      const consult = hs.find((x) => /^\/consult\/[0-9a-f-]{36}$/i.test(x));
+      if (consult) {
+        found.push(consult, hs.find((x) => /^\/print\/rx\//.test(x)));
+        break;
+      }
+    }
+    const inv = found[2];
+    if (inv) found.push(inv.replace("/billing/", "/print/invoice/"));
+    const camp = found[3];
+    if (camp) found.push(camp.replace("/camps/", "/print/camp/"));
+    dynamic = found.filter((x): x is string => !!x);
+    await page.close();
+  });
+
+  for (const role of ROLES) {
+    for (const vp of VIEWPORTS) {
+      test(`${role} @ ${vp.name}: every reachable staff page`, async ({ page }) => {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await login(page, role);
+        const bad: string[] = [];
+        const visited = new Set<string>();
+        for (const path of [...STATIC_PAGES, ...dynamic]) {
+          const r = await scan(page, path);
+          if (visited.has(r.landed) && r.landed !== path) continue; // redirected to a page already scanned (e.g. /forbidden)
+          visited.add(r.landed);
+          bad.push(...r.bad);
+        }
+        expect(bad).toEqual([]);
+      });
+    }
+  }
+});
+
+test.describe("public and patient-facing pages (axe)", () => {
+  for (const vp of VIEWPORTS) {
+    test(`login, 2FA, booking form, 404 and forbidden @ ${vp.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.context().clearCookies();
+      const bad: string[] = [];
+      for (const path of ["/login", "/book", "/this-page-does-not-exist"]) bad.push(...(await scan(page, path)).bad);
+      await login(page, "physio");
+      for (const path of ["/forbidden", "/login/2fa"]) bad.push(...(await scan(page, path)).bad);
+      expect(bad).toEqual([]);
+    });
+  }
+});
+
+test.describe("forms: labels, announced errors, focus", () => {
+  test("every visible form control on form pages has an accessible name", async ({ page }) => {
+    await login(page, "admin");
+    const missing: string[] = [];
+    for (const path of ["/patients/new", "/billing/new", "/appointments", "/settings", "/account", "/inventory", "/casts", "/surgeries", "/physio", "/camps", "/investigations", "/messages", "/bookings"]) {
+      await page.goto(path);
+      const bad = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("input:not([type=hidden]), select, textarea")]
+          .filter((el) => el.getClientRects().length > 0)
+          .filter((el) => {
+            const e = el as HTMLInputElement;
+            return !(e.labels && e.labels.length) && !el.getAttribute("aria-label") && !el.getAttribute("aria-labelledby") && !el.getAttribute("title");
+          })
+          .map((el) => `${el.tagName.toLowerCase()}[name=${(el as HTMLInputElement).name}]`),
+      );
+      missing.push(...bad.map((b) => `${path}: ${b}`));
+    }
+    expect(missing).toEqual([]);
+  });
+
+  test("a failed sign-in is announced (role=alert) and the dialog traps focus", async ({ page }) => {
+    await page.context().clearCookies();
+    await page.goto("/login");
+    await page.getByLabel("Email").fill("admin@myra.demo");
+    await page.getByLabel("Password").fill("wrong-password");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: /.+/ }).first()).toBeVisible();
+
+    await login(page, "admin");
+    await page.goto("/dashboard");
+    await page.keyboard.press("Control+k");
+    const dialog = page.getByRole("dialog", { name: "Command palette" });
+    await expect(dialog).toBeVisible();
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("Tab");
+      expect(await dialog.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+    }
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("Shift+Tab");
+      expect(await dialog.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+    }
+  });
+
+  test("an invalid patient form shows errors tied to the field", async ({ page }) => {
+    await login(page, "admin");
+    await page.goto("/patients/new");
+    await page.getByRole("button", { name: /save|register|create/i }).first().click();
+    const alert = page.getByRole("alert").filter({ hasText: /.+/ }).first();
+    await expect(alert.or(page.locator(":invalid").first())).toBeVisible();
+  });
+});
+
+test.describe("primary CTA stake", () => {
+  test("billing: label at rest, pending dues on hover, accessible name stays the label", async ({ page }) => {
+    await login(page, "billing");
+    await page.goto("/dashboard");
+    const cta = page.getByTestId("primary-cta");
+    await expect(cta).toHaveAccessibleName("New invoice");
+    await expect(cta).toHaveText("New invoice", { useInnerText: true });
+    await cta.hover();
+    await expect(cta).toHaveText(/^New invoice · .*pending dues$/, { useInnerText: true });
+    await expect(cta).toHaveAttribute("title", /pending dues/);
+  });
+
+  test("physio has no stake: CTA unchanged", async ({ page }) => {
+    await login(page, "physio");
+    await page.goto("/dashboard");
+    const cta = page.getByTestId("primary-cta");
+    await expect(cta).not.toHaveAttribute("title", /.+/);
   });
 });

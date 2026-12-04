@@ -37,7 +37,7 @@ export default async function MessagesPage() {
   const Row = ({ name, phone, text, meta }: { name: string; phone: string; text: string; meta: React.ReactNode }) => (
     <li className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
       <span>{name} <span className="text-xs text-slate-500">{meta}</span></span>
-      <a className="inline-flex h-8 items-center rounded-md bg-emerald-600 px-3 text-xs font-medium text-white" href={waLink(phone, text)} target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
+      <a className="inline-flex h-8 items-center rounded-md bg-emerald-700 px-3 text-xs font-medium text-white" href={waLink(phone, text)} target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
     </li>
   );
   return (

@@ -108,7 +108,7 @@ export function SideNav({ items, clinicName }: { items: NavItem[]; clinicName: s
             ))}
             {more.length > 0 && (
               <details open={moreActive} className="group">
-                <summary className="flex cursor-pointer list-none items-center gap-1 px-2 pb-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-slate-600 [&::-webkit-details-marker]:hidden">
+                <summary className="-mt-1.5 flex cursor-pointer list-none items-center gap-1 px-2 pb-1.5 pt-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-slate-600 [&::-webkit-details-marker]:hidden">
                   More ({more.length})
                   <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" aria-hidden />
                 </summary>

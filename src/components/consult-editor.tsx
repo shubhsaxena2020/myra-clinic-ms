@@ -185,7 +185,7 @@ export function ConsultEditor({
                           role="radio"
                           aria-checked={tests[t] === v}
                           onClick={() => setTests((o) => ({ ...o, [t]: o[t] === v ? "" : v }))}
-                          className={`h-7 min-w-7 rounded px-1.5 text-xs font-semibold ${tests[t] === v ? (v === "+" ? "bg-red-600 text-white" : v === "−" ? "bg-emerald-600 text-white" : "bg-slate-600 text-white") : "bg-slate-100 text-slate-700"}`}
+                          className={`h-7 min-w-7 rounded px-1.5 text-xs font-semibold ${tests[t] === v ? (v === "+" ? "bg-red-600 text-white" : v === "−" ? "bg-emerald-700 text-white" : "bg-slate-600 text-white") : "bg-slate-100 text-slate-700"}`}
                         >
                           {v}
                         </button>
@@ -199,7 +199,7 @@ export function ConsultEditor({
           {(ex.rom?.length ?? 0) > 0 && (
             <div>
               <p className="mb-1 text-xs font-medium text-slate-600">Range of motion (degrees)</p>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0}>
                 <table className="text-sm">
                   <thead>
                     <tr className="text-left text-xs text-slate-500">

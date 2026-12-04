@@ -43,7 +43,7 @@ export default async function CampPage(props: PageProps<"/camps/[id]">) {
         <CardBody>
           <ActionForm action={campRegisterAction} resetOnSuccess>
             <input type="hidden" name="campId" value={camp.id} />
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
               <table className="min-w-[900px] text-sm">
                 <thead>
                   <tr className="text-left text-xs text-slate-500">

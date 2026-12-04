@@ -68,7 +68,7 @@ export function AskData({ unavailable }: { unavailable?: string }) {
             <p className="mt-2 whitespace-pre-wrap">{res.text}</p>
           </div>
           <details>
-            <summary className="cursor-pointer text-xs font-medium text-slate-600">Source data sent to the model (aggregates only, no patient identifiers)</summary>
+            <summary className="-my-1 cursor-pointer py-1 text-xs font-medium text-slate-600">Source data sent to the model (aggregates only, no patient identifiers)</summary>
             <pre className="mt-1 max-h-80 overflow-auto rounded bg-slate-900 p-3 text-[11px] text-slate-100">{JSON.stringify(res.stats, null, 2)}</pre>
           </details>
         </div>
