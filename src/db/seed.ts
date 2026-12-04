@@ -103,7 +103,18 @@ const SERVICES: Omit<typeof s.services.$inferInsert, "id">[] = [
   { code: "KNEE-CAP", name: "Knee cap (pharmacy item)", category: "pharmacy", price: 450, hsnSac: "6307", gstRate: 5 },
 ];
 
-export async function seed(db: DB): Promise<string> {
+/**
+ * Refuses to seed demo accounts (known passwords, see DEMO_USERS) into a real database in production.
+ * The in-memory demo database (createPglite/createTestDb) passes inMemory:true and is exempt.
+ */
+export function assertSeedAllowed(env: Record<string, string | undefined> = process.env) {
+  if (env.NODE_ENV === "production" && env.ALLOW_DEMO_SEED !== "1") {
+    throw new Error("Refusing to seed demo accounts with NODE_ENV=production. Set ALLOW_DEMO_SEED=1 only for a deliberate demo database.");
+  }
+}
+
+export async function seed(db: DB, opts: { inMemory?: boolean } = {}): Promise<string> {
+  if (!opts.inMemory) assertSeedAllowed();
   const existing = await db.select({ n: sql<number>`count(*)::int` }).from(s.users);
   if (Number(existing[0]?.n ?? 0) > 0) return "seed skipped (users exist)";
 

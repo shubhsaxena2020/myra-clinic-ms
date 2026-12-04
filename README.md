@@ -6,21 +6,11 @@ Clinic management system (staff dashboard) for **Myra Bone Joint and Spine Clini
 - **Repo:** https://github.com/shubhsaxena2020/myra-clinic-ms (private)
 - Plan: [docs/PLAN.md](docs/PLAN.md) · QA findings: [docs/QA.md](docs/QA.md) · Research: [research/](research/)
 
-> **Production runs on a real Postgres database loaded with DEMO data.** All patients are **fictional** (UHID `DEMO-xxxx` / `PERF-xxxx`, phones `9000…`, DEMO badges, yellow banner). Database: see "Database" below. If the database is unreachable when a server instance starts, the app falls back to a clearly labelled in-memory demo database (never after a successful connection).
+> **The hosted instance is a demo.** It runs on a Postgres database loaded with DEMO data. All patients are **fictional** (UHID `DEMO-xxxx` / `PERF-xxxx`, phones `9000…`, DEMO badges, yellow banner). Database: see "Database" below. In production, if the database is unreachable the app fails closed (errors) instead of falling back to the in-memory demo database; set `ALLOW_DEMO_FALLBACK=1` to opt in to that fallback.
 
-## Demo logins (DEMO credentials, change before real use)
+## Demo accounts
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | admin@myra.demo | Myra@Admin2026 |
-| Doctor (Ortho) | doctor@myra.demo | Myra@Doctor2026 |
-| Doctor (Eye care, DEMO) | eye.doctor@myra.demo | Myra@Doctor2026 |
-| Receptionist | reception@myra.demo | Myra@Reception2026 |
-| Billing | billing@myra.demo | Myra@Billing2026 |
-| Nurse | nurse@myra.demo | Myra@Nurse2026 |
-| Physiotherapist | physio@myra.demo | Myra@Physio2026 |
-
-When a real database is connected, the seed creates these same accounts; change every password in **Settings → Staff & roles** before go-live.
+Demo accounts (one per role: admin, doctor, receptionist, billing, nurse, physio) exist only in local and demo setups, where the in-memory database or `npm run db:seed` creates them. Their credentials are defined in `src/db/seed.ts` and are deliberately not published here. `npm run db:seed` refuses to run with `NODE_ENV=production` unless `ALLOW_DEMO_SEED=1`. Never run it against a database holding real patient data, and never keep demo users on a real deployment.
 
 ## What's built
 

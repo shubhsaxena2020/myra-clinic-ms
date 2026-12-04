@@ -25,6 +25,11 @@ const IDLE_RECYCLE_MS = 5_000;
 export const isDemoMode = () => (g.__mcmsMode ? g.__mcmsMode !== "postgres" : !appDbUrl());
 export const dbMode = () => g.__mcmsMode ?? (appDbUrl() ? "postgres" : "demo");
 
+/** Falling back to the in-memory demo DB is allowed outside production, or when explicitly opted in. */
+export function demoFallbackAllowed(env: Record<string, string | undefined> = process.env) {
+  return env.NODE_ENV !== "production" || env.ALLOW_DEMO_FALLBACK === "1";
+}
+
 async function createPglite(): Promise<DB> {
   const { PGlite } = await import("@electric-sql/pglite");
   const { drizzle } = await import("drizzle-orm/pglite");
@@ -35,7 +40,7 @@ async function createPglite(): Promise<DB> {
   }
   const db = drizzle(client, { schema }) as unknown as DB;
   const { seed } = await import("./seed");
-  await seed(db);
+  await seed(db, { inMemory: true });
   if (process.env.SEED_PERF === "1") {
     const { seedPerf } = await import("./seed-perf");
     await seedPerf(db);
@@ -60,6 +65,11 @@ async function create(): Promise<DB> {
     } catch (e) {
       // After a successful connection, never silently switch a live instance to demo data.
       if (g.__mcmsEverConnected) {
+        await client.end({ timeout: 1 }).catch(() => {});
+        throw e;
+      }
+      // Production fails closed: a demo DB has known passwords. Opt in with ALLOW_DEMO_FALLBACK=1.
+      if (!demoFallbackAllowed()) {
         await client.end({ timeout: 1 }).catch(() => {});
         throw e;
       }
@@ -114,7 +124,7 @@ export async function createTestDb(withSeed = true): Promise<DB> {
   const db = drizzle(client, { schema }) as unknown as DB;
   if (withSeed) {
     const { seed } = await import("./seed");
-    await seed(db);
+    await seed(db, { inMemory: true });
   }
   return db;
 }
