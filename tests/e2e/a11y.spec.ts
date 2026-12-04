@@ -251,21 +251,22 @@ test.describe("forms: labels, announced errors, focus", () => {
 });
 
 test.describe("primary CTA stake", () => {
-  test("billing: label at rest, pending dues on hover, accessible name stays the label", async ({ page }) => {
+  test("billing: stake is in the accessible name, visible only on hover, and the name contains the visible text", async ({ page }) => {
     await login(page, "billing");
     await page.goto("/dashboard");
     const cta = page.getByTestId("primary-cta");
-    await expect(cta).toHaveAccessibleName("New invoice");
-    await expect(cta).toHaveText("New invoice", { useInnerText: true });
+    const stake = page.getByTestId("primary-cta-stake");
+    await expect(cta).toHaveAccessibleName(/^New invoice · .*pending dues$/);
+    expect((await stake.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
     await cta.hover();
-    await expect(cta).toHaveText(/^New invoice · .*pending dues$/, { useInnerText: true });
-    await expect(cta).toHaveAttribute("title", /pending dues/);
+    await expect(stake).toHaveText(/pending dues$/);
+    expect((await stake.boundingBox())?.width ?? 0).toBeGreaterThan(20);
   });
 
   test("physio has no stake: CTA unchanged", async ({ page }) => {
     await login(page, "physio");
     await page.goto("/dashboard");
     const cta = page.getByTestId("primary-cta");
-    await expect(cta).not.toHaveAttribute("title", /.+/);
+    await expect(page.getByTestId("primary-cta-stake")).toHaveCount(0);
   });
 });

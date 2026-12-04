@@ -69,10 +69,10 @@ export default async function Dashboard() {
   if (primary?.id === "new-appointment") {
     const [doctors, st] = await Promise.all([listDoctors(db), getAllSettings(db)]);
     const n = freeSlotsLeft({ date: today, now: istTime(), hours: st.hours, leaves: st.leaves, doctorIds: doctors.map((d) => d.id), booked: queue.map((r) => ({ doctorId: r.a.doctorId, time: r.a.time, status: r.a.status })) });
-    if (n > 0) stake = `${primary.label} · ${n} slot${n === 1 ? "" : "s"} free today`;
+    if (n > 0) stake = `${n} slot${n === 1 ? "" : "s"} free today`;
   } else if (primary?.id === "new-invoice" && showMoney) {
     const [{ dues }] = await db.select({ dues: sql<number>`coalesce(sum(${s.invoices.total} - (${s.invoices.paid} - ${s.invoices.refunded})),0)::float` }).from(s.invoices).where(sql`${s.invoices.status} IN ('unpaid','partial')`);
-    if (dues > 0) stake = `${primary.label} · ${fmtINR(dues)} pending dues`;
+    if (dues > 0) stake = `${fmtINR(dues)} pending dues`;
   }
   const secondaryActions = actions.slice(1, 4);
   const lowN = lowStock.length;

@@ -142,12 +142,17 @@ export function ActionBar({ title, subtitle, secondary, primary }: { title: stri
 export const secondaryBtn = "inline-flex h-9 items-center rounded-md border border-slate-300 bg-white px-3 text-[13px] font-medium text-slate-800 hover:bg-slate-50";
 export const primaryBtn = "inline-flex h-9 items-center rounded-md bg-brand px-3.5 text-[13px] font-medium text-brand-fg hover:brightness-110";
 
-/** The one primary CTA. With a `stake` it swaps its text on hover or keyboard focus ("New appointment · 6 slots free today"); the accessible name stays the plain label and the stake is also the title. */
+/** The one primary CTA. The visible label is always the start of the accessible name. A `stake` ("6 slots free today") is always in the DOM so screen readers hear it, and is shown visually on hover or keyboard focus. No aria-label: it would hide the stake and break label-in-name (WCAG 2.5.3). */
 export function PrimaryCta({ href, label, stake }: { href: string; label: string; stake?: string }) {
   return (
-    <Link prefetch={false} href={href} aria-label={label} title={stake} className={cn(primaryBtn, "group")} data-testid="primary-cta">
-      <span className={stake ? "group-hover:hidden group-focus-visible:hidden" : undefined}>{label}</span>
-      {stake && <span className="hidden group-hover:inline group-focus-visible:inline">{stake}</span>}
+    <Link prefetch={false} href={href} className={cn(primaryBtn, "group relative")} data-testid="primary-cta">
+      <span>{label}</span>
+      {stake && (
+        <span data-testid="primary-cta-stake" className="sr-only whitespace-pre group-hover:not-sr-only group-focus-visible:not-sr-only">
+          {" · "}
+          {stake}
+        </span>
+      )}
     </Link>
   );
 }
