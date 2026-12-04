@@ -142,17 +142,24 @@ export function ActionBar({ title, subtitle, secondary, primary }: { title: stri
 export const secondaryBtn = "inline-flex h-9 items-center rounded-md border border-slate-300 bg-white px-3 text-[13px] font-medium text-slate-800 hover:bg-slate-50";
 export const primaryBtn = "inline-flex h-9 items-center rounded-md bg-brand px-3.5 text-[13px] font-medium text-brand-fg hover:brightness-110";
 
-/** The one primary CTA. The visible label is always the start of the accessible name. A `stake` ("6 slots free today") is always in the DOM so screen readers hear it, and is shown visually on hover or keyboard focus. No aria-label: it would hide the stake and break label-in-name (WCAG 2.5.3). */
+/** The one primary CTA. The visible label is always the start of the accessible name. A `stake` ("6 slots free today") is always in the DOM inside the link so screen readers hear it, and is shown visually on hover or keyboard focus (lg and up only, so it is not doubled by the caption). Below lg there is no hover, so the same text is also shown as a small caption under the button; the caption is aria-hidden and outside the link, so the name is not doubled. No aria-label: it would hide the stake and break label-in-name (WCAG 2.5.3). */
 export function PrimaryCta({ href, label, stake }: { href: string; label: string; stake?: string }) {
   return (
-    <Link prefetch={false} href={href} className={cn(primaryBtn, "group relative")} data-testid="primary-cta">
-      <span>{label}</span>
+    <div className="flex flex-col items-end gap-1 max-lg:items-stretch">
+      <Link prefetch={false} href={href} className={cn(primaryBtn, "group relative")} data-testid="primary-cta">
+        <span>{label}</span>
+        {stake && (
+          <span data-testid="primary-cta-stake" className="sr-only whitespace-pre lg:group-hover:not-sr-only lg:group-focus-visible:not-sr-only">
+            {" · "}
+            {stake}
+          </span>
+        )}
+      </Link>
       {stake && (
-        <span data-testid="primary-cta-stake" className="sr-only whitespace-pre group-hover:not-sr-only group-focus-visible:not-sr-only">
-          {" · "}
+        <span aria-hidden data-testid="primary-cta-caption" className="text-center text-[11px] text-slate-600 lg:hidden">
           {stake}
         </span>
       )}
-    </Link>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { nextCounter, type DB } from "@/db";
 import { appointments, patients, users } from "@/db/schema";
 import { UserError } from "@/lib/action";
@@ -45,6 +45,16 @@ async function assertDoctor(db: DB, doctorId: string, date?: string) {
   return d;
 }
 
+/** One predicate for "this doctor's time slot is taken": doctor, date, and a status that still holds the slot. No patient join, so a soft-deleted patient's booking still blocks it. Used by bookAppointment and the dashboard's free-slot count. */
+function slotHeld(date: string, doctorId?: string) {
+  return and(eq(appointments.date, date), doctorId ? eq(appointments.doctorId, doctorId) : undefined, sql`${appointments.status} NOT IN ('cancelled','no_show')`);
+}
+
+/** Timed bookings that hold a slot on `date` (all doctors), by the same rule bookAppointment enforces. */
+export async function heldSlots(db: DB, date: string) {
+  return db.select({ doctorId: appointments.doctorId, time: appointments.time, status: appointments.status }).from(appointments).where(and(slotHeld(date), isNotNull(appointments.time)));
+}
+
 export async function bookAppointment(db: DB, raw: z.input<typeof BookingSchema> | Record<string, string>, userId: string | null, branchId: string | null) {
   const v = BookingSchema.parse(raw);
   if (v.date < todayIST()) throw new UserError("Cannot book an appointment in the past.");
@@ -55,7 +65,7 @@ export async function bookAppointment(db: DB, raw: z.input<typeof BookingSchema>
     const clash = await db
       .select({ id: appointments.id })
       .from(appointments)
-      .where(and(eq(appointments.doctorId, v.doctorId), eq(appointments.date, v.date), eq(appointments.time, v.time), sql`${appointments.status} NOT IN ('cancelled','no_show')`));
+      .where(and(slotHeld(v.date, v.doctorId), eq(appointments.time, v.time)));
     if (clash.length) throw new UserError(`The ${v.time} slot is already booked for this doctor. Pick another time or use a token.`);
   }
   const [row] = await db
