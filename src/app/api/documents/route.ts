@@ -7,6 +7,7 @@ import { getUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { audit } from "@/lib/audit";
 import { rateLimit } from "@/lib/rate-limit";
+import { canAccessDocKind } from "@/lib/document-gate";
 
 const MAX = 4 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
@@ -29,7 +30,8 @@ function sniff(buf: Buffer): string | null {
 export async function POST(req: Request) {
   const user = await getUser();
   if (!user || !can(user.role, "documents.upload")) return NextResponse.json({ error: "Not allowed" }, { status: 403 });
-  if (!rateLimit(`upload:${user.id}`, 30, 60_000).ok) return NextResponse.json({ error: "Too many uploads, wait a minute" }, { status: 429 });
+  const db = await getDb();
+  if (!(await rateLimit(db, `upload:${user.id}`, 30, 60_000)).ok) return NextResponse.json({ error: "Too many uploads, wait a minute" }, { status: 429 });
   const fd = await req.formData();
   const file = fd.get("file");
   if (!(file instanceof File)) return NextResponse.json({ error: "Choose a file" }, { status: 400 });
@@ -39,7 +41,7 @@ export async function POST(req: Request) {
   const buf = Buffer.from(await file.arrayBuffer());
   const mime = sniff(buf);
   if (!mime || !ALLOWED.has(mime)) return NextResponse.json({ error: "Only JPEG, PNG, WebP or PDF files" }, { status: 400 });
-  const db = await getDb();
+  if (!(await canAccessDocKind(db, user.role, meta.data.kind))) return NextResponse.json({ error: "Not allowed to upload clinical documents" }, { status: 403 });
   const p = await db.query.patients.findFirst({ where: eq(patients.id, meta.data.patientId) });
   if (!p) return NextResponse.json({ error: "Patient not found" }, { status: 404 });
   const safeName = file.name.replace(/[^\w.\- ]/g, "_").slice(0, 100);

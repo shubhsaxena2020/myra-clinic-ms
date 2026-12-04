@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, notInArray } from "drizzle-orm";
 import { MessageCircle, Phone } from "lucide-react";
 import { requirePage } from "@/lib/auth";
 import { getDb } from "@/db";
 import * as s from "@/db/schema";
 import { can } from "@/lib/permissions";
+import { CLINICAL_DOC_KINDS } from "@/lib/document-gate";
 import { getAllSettings } from "@/lib/settings";
 import { fmtDate, fmtDateTime, istDate } from "@/lib/time";
 import { fillTemplate, fmtINR, waLink, invoiceDue } from "@/lib/format";
@@ -48,7 +49,7 @@ export default async function PatientPage(props: PageProps<"/patients/[id]">) {
     clinical ? db.select({ c: s.consultations, doctor: s.users.name }).from(s.consultations).leftJoin(s.users, eq(s.users.id, s.consultations.doctorId)).where(eq(s.consultations.patientId, id)).orderBy(desc(s.consultations.createdAt)).limit(50) : [],
     clinical ? db.select().from(s.prescriptions).where(eq(s.prescriptions.patientId, id)).orderBy(desc(s.prescriptions.createdAt)).limit(30) : [],
     can(user.role, "billing.view") ? db.select().from(s.invoices).where(eq(s.invoices.patientId, id)).orderBy(desc(s.invoices.createdAt)).limit(30) : [],
-    db.select({ id: s.documents.id, kind: s.documents.kind, title: s.documents.title, mime: s.documents.mime, size: s.documents.size, createdAt: s.documents.createdAt }).from(s.documents).where(and(eq(s.documents.patientId, id), isNull(s.documents.deletedAt))).orderBy(desc(s.documents.createdAt)),
+    db.select({ id: s.documents.id, kind: s.documents.kind, title: s.documents.title, mime: s.documents.mime, size: s.documents.size, createdAt: s.documents.createdAt }).from(s.documents).where(and(eq(s.documents.patientId, id), isNull(s.documents.deletedAt), clinical ? undefined : notInArray(s.documents.kind, [...CLINICAL_DOC_KINDS]))).orderBy(desc(s.documents.createdAt)),
     clinical ? db.select().from(s.casts).where(eq(s.casts.patientId, id)).orderBy(desc(s.casts.appliedOn)) : [],
     clinical ? db.select().from(s.surgeries).where(eq(s.surgeries.patientId, id)).orderBy(desc(s.surgeries.date)) : [],
     clinical ? db.select().from(s.physioPlans).where(eq(s.physioPlans.patientId, id)) : [],
