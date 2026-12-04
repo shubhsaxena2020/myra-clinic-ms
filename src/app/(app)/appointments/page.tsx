@@ -8,6 +8,7 @@ import { getAllSettings } from "@/lib/settings";
 import { addDays, todayIST, weekday } from "@/lib/time";
 import { fillTemplate, waLink } from "@/lib/format";
 import { listDoctors, ageSex } from "@/server/queries";
+import { slotTimes } from "@/lib/free-slots";
 import { noShowRisk } from "@/lib/clinical/no-show";
 import { bookAction, transitionAction } from "@/actions/queue";
 import { Card, CardBody, CardHeader, Field, Input, PageHeader, Select } from "@/components/ui";
@@ -20,16 +21,6 @@ export const metadata = { title: "Appointments" };
 const longDate = (d: string) => new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(d + "T00:00:00Z"));
 const shortDate = (d: string) => new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(d + "T00:00:00Z"));
 const isUuid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
-
-function slots(sessions: { start: string; end: string }[], step: number) {
-  const out: string[] = [];
-  for (const ss of sessions) {
-    const [sh, sm] = ss.start.split(":").map(Number);
-    const [eh, em] = ss.end.split(":").map(Number);
-    for (let m = sh * 60 + sm; m < eh * 60 + em; m += step) out.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
-  }
-  return out;
-}
 
 export default async function AppointmentsPage(props: PageProps<"/appointments">) {
   const user = await requirePage("appointments.view");
@@ -99,7 +90,7 @@ export default async function AppointmentsPage(props: PageProps<"/appointments">
       waLink: waLink(p.whatsapp || p.phone, fillTemplate(st.whatsapp.reminder.text, { name: p.name, doctor: doctor ?? "", clinic: st.clinic.name, date: longDate(a.date), time: a.time ?? "", token: a.tokenNo ?? "on arrival", phone: st.clinic.phone })),
     };
   });
-  const slotList = slots(st.hours.sessions, st.hours.slotMinutes);
+  const slotList = slotTimes(st.hours.sessions, st.hours.slotMinutes);
   const leaveFor = (d: string) => st.leaves.find((l) => l.date === d && (l.doctorId === "all" || l.doctorId === doctorId));
   const closed = (d: string) => !st.hours.days.includes(weekday(d)) || leaveFor(d)?.doctorId === "all";
   const label = view === "day" ? longDate(date) : `${shortDate(weekStart)} – ${shortDate(weekEnd)} ${weekEnd.slice(0, 4)}`;

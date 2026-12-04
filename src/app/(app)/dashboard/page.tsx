@@ -4,13 +4,15 @@ import { requirePage } from "@/lib/auth";
 import { getDb } from "@/db";
 import * as s from "@/db/schema";
 import { can } from "@/lib/permissions";
-import { addDays, fmtDate, minutesBetween, todayIST } from "@/lib/time";
+import { addDays, fmtDate, istTime, minutesBetween, todayIST } from "@/lib/time";
 import { fmtINR } from "@/lib/format";
 import { dayTotals } from "@/server/billing";
-import { queueFor } from "@/server/queries";
+import { listDoctors, queueFor } from "@/server/queries";
+import { getAllSettings } from "@/lib/settings";
+import { freeSlotsLeft } from "@/lib/free-slots";
 import { AutoRefresh } from "@/components/nav";
 import { quickActionsFor } from "@/lib/quick-actions";
-import { ActionBar, AttentionList, DCard, Fold, KpiCard, primaryBtn, QuickLinks, secondaryBtn, SectionTitle, TrendChart, type AttentionRow } from "@/components/dashboard-kit";
+import { ActionBar, AttentionList, DCard, Fold, KpiCard, PrimaryCta, QuickLinks, secondaryBtn, SectionTitle, TrendChart, type AttentionRow } from "@/components/dashboard-kit";
 import { CalendarCheck, Clock, IndianRupee, UserX, Users } from "lucide-react";
 
 export const metadata = { title: "Dashboard" };
@@ -62,6 +64,16 @@ export default async function Dashboard() {
   });
   const actions = quickActionsFor(user.role);
   const primary = actions[0];
+  // Stake shown on the CTA's hover: only where a real number already exists. Physio and other CTAs have none.
+  let stake: string | undefined;
+  if (primary?.id === "new-appointment") {
+    const [doctors, st] = await Promise.all([listDoctors(db), getAllSettings(db)]);
+    const n = freeSlotsLeft({ date: today, now: istTime(), hours: st.hours, leaves: st.leaves, doctorIds: doctors.map((d) => d.id), booked: queue.map((r) => ({ doctorId: r.a.doctorId, time: r.a.time, status: r.a.status })) });
+    if (n > 0) stake = `${primary.label} · ${n} slot${n === 1 ? "" : "s"} free today`;
+  } else if (primary?.id === "new-invoice" && showMoney) {
+    const [{ dues }] = await db.select({ dues: sql<number>`coalesce(sum(${s.invoices.total} - (${s.invoices.paid} - ${s.invoices.refunded})),0)::float` }).from(s.invoices).where(sql`${s.invoices.status} IN ('unpaid','partial')`);
+    if (dues > 0) stake = `${primary.label} · ${fmtINR(dues)} pending dues`;
+  }
   const secondaryActions = actions.slice(1, 4);
   const lowN = lowStock.length;
   const expN = expiring[0]?.n ?? 0;
@@ -94,7 +106,7 @@ export default async function Dashboard() {
         secondary={secondaryActions.map((a) => (
           <Link key={a.id} prefetch={false} href={a.href} className={secondaryBtn}>{a.label}</Link>
         ))}
-        primary={primary && <Link prefetch={false} href={primary.href} className={primaryBtn}>{primary.label}</Link>}
+        primary={primary && <PrimaryCta href={primary.href} label={primary.label} stake={stake} />}
       />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Waiting now" icon={Users} value={waiting.length} context={waiting.length > 8 ? "Long queue" : `${arrived.length} token${arrived.length === 1 ? "" : "s"} issued`} tone={waiting.length > 8 ? "warn" : "muted"} href="/reception" />
